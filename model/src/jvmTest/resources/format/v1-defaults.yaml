@@ -1,0 +1,162 @@
+version: 1
+design:
+  era: scarlet-and-violet
+  kind: pokemon
+  type: colorless
+  dualType: null
+  subtype: basic
+  variation: null
+  rarity: null
+prefix: ""
+name: ""
+suffix: ""
+level: ""
+hp: ""
+evolvesFrom: ""
+evolvesFromArt: null
+evolvesFromPokemon: null
+tag: null
+battleStyles: []
+dex: ""
+moves: []
+effect: ""
+weakness: null
+resistance: null
+retreat: 0
+flavor: ""
+info:
+  illustrator: ""
+  regulation: ""
+  setText: ""
+  number: ""
+  total: ""
+  copyright: ""
+  hideCopyright: false
+art: []
+misc:
+  typeSymbol: null
+  typeSymbolCount: 1
+  nameSymbol: null
+  retreatType: null
+  weaknessSymbol: null
+  resistanceSymbol: null
+  regulationMark: null
+  setSymbol: null
+  raritySymbol: null
+  rule: null
+  labels:
+    hp: null
+    evolvesFrom: null
+    weakness: null
+    resistance: null
+    afterEffect: null
+    afterMoves: null
+    beforeName: null
+  frameHue: 0.0
+  frameSaturation: 1.0
+  hideFrame: false
+  background: null
+  movesAlign: null
+  effectAlign: null
+  noTopPadding: false
+  textStyles: {}
+layers: {}
+# A move, a weakness, a picture and a text style at their defaults:
+version: 1
+design:
+  era: scarlet-and-violet
+  kind: pokemon
+  type: colorless
+  dualType: null
+  subtype: basic
+  variation: null
+  rarity: null
+prefix: ""
+name: ""
+suffix: ""
+level: ""
+hp: ""
+evolvesFrom: ""
+evolvesFromArt:
+  source: a.png
+  placement: behind-frame
+  x: 0.0
+  y: 0.0
+  scale: 1.0
+  rotation: 0.0
+  mirrored: false
+  opacity: 1.0
+  hue: 0.0
+  saturation: 1.0
+  brightness: 1.0
+  contrast: 1.0
+  blur: 0.0
+  colorize: false
+  golden: false
+  layers: null
+  whiteFromBrightness: false
+evolvesFromPokemon: null
+tag: null
+battleStyles: []
+dex: ""
+moves:
+- kind: attack
+  name: ""
+  cost: ""
+  damage: ""
+  text: ""
+  badge: null
+  textStyles: {}
+  offsetY: 0.0
+effect: ""
+weakness: ""
+resistance: null
+retreat: 0
+flavor: ""
+info:
+  illustrator: ""
+  regulation: ""
+  setText: ""
+  number: ""
+  total: ""
+  copyright: ""
+  hideCopyright: false
+art: []
+misc:
+  typeSymbol: null
+  typeSymbolCount: 1
+  nameSymbol: null
+  retreatType: null
+  weaknessSymbol: null
+  resistanceSymbol: null
+  regulationMark: null
+  setSymbol: null
+  raritySymbol: null
+  rule: null
+  labels:
+    hp: null
+    evolvesFrom: null
+    weakness: null
+    resistance: null
+    afterEffect: null
+    afterMoves: null
+    beforeName: null
+  frameHue: 0.0
+  frameSaturation: 1.0
+  hideFrame: false
+  background: null
+  movesAlign: null
+  effectAlign: null
+  noTopPadding: false
+  textStyles:
+    name:
+      color: null
+      outline: null
+      outlineColor: null
+      shadow: null
+      shadowColor: null
+      shadowBlur: null
+      shadowX: null
+      shadowY: null
+      background: null
+layers: {}

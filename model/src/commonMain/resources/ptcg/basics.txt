@@ -1,0 +1,5 @@
+# The fonts, symbols and card designs this plugin draws with aren't in this repository. They're in one bundle, named by
+# its content, that cardSTUDIO's kit downloads once and keeps (kit-model's Basics). It holds every file under the
+# folders below. `gradlew unpackBasics` writes them into basics/ to edit; `gradlew packBasics` makes a new bundle of it.
+folder ptcg/
+sha256 3e6bd7d7837ccba5971c704d79bd513ebe6d23fb7d2a12456cb40c540d5327cc
