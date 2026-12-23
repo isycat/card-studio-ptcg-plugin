@@ -1,5 +1,6 @@
 package com.isycat.cardstudio.ptcg.render.konva
 
+import com.isycat.cardstudio.kit.pictures.drawWhole
 import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.ColorFilter
 import org.jetbrains.skia.ColorMatrix
@@ -59,14 +60,7 @@ class ImageNode(var image: Image? = null) : Node() {
             val r = minOf(cornerRadius, width / 2, height / 2).toFloat()
             canvas.clipRRect(org.jetbrains.skia.RRect.makeXYWH(0f, 0f, width.toFloat(), height.toFloat(), r), true)
         }
-        canvas.drawImageRect(
-            img,
-            Rect.makeWH(img.width.toFloat(), img.height.toFloat()),
-            Rect.makeWH(width.toFloat(), height.toFloat()),
-            FilterMipmap(FilterMode.LINEAR, MipmapMode.LINEAR),
-            paint,
-            true,
-        )
+        canvas.drawWhole(img, Rect.makeWH(width.toFloat(), height.toFloat()), FilterMipmap(FilterMode.LINEAR, MipmapMode.LINEAR), paint)
     }
 
     override fun clone(): ImageNode {
