@@ -9,6 +9,9 @@ internal expect fun toRadians(degrees: Double): Double
  * The [maxSize] values asked for last, by key: older ones are let go. Safe to share between threads on the desktop.
  */
 internal expect class RecentlyUsed<K, V>(maxSize: Int) {
+    /** Whether anything (a null too) is kept under [key]. */
+    fun has(key: K): Boolean
+
     /** What's kept under [key], or else what [make] makes, kept. */
     fun getOrPut(key: K, make: () -> V): V
 }

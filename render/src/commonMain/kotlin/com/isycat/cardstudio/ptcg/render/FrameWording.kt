@@ -33,8 +33,11 @@ object FrameWording {
     /** Where [design]'s frames print words, in card units (745 × 1040); none where that isn't known. */
     fun boxes(design: Design): List<Rect> = if (design.era == SCARLET_AND_VIOLET && design.kind == CardKind.POKEMON) STRIP else emptyList()
 
-    /** The words of [frame] (drawn [cardWidth] card units wide) in [boxes], or null when there are none. */
-    fun mask(frame: Image, boxes: List<Rect>, cardWidth: Double): Mask? {
+    /**
+     * The words of [frame] (drawn [cardWidth] card units wide) in [boxes], or null when there are none. [between] runs
+     * after each box, for a caller that pauses there.
+     */
+    internal inline fun mask(frame: Image, boxes: List<Rect>, cardWidth: Double, between: () -> Unit = {}): Mask? {
         val scale = frame.width / cardWidth
         val bounds = IRect.makeWH(frame.width, frame.height)
         val pixelBoxes = boxes.mapNotNull { b ->
@@ -57,6 +60,7 @@ object FrameWording {
             val coverage = coverage(pixels, box.width, box.height) ?: continue
             paint(out, union, box, coverage)
             any = true
+            between()
         }
         if (!any) return null
         val info = ImageInfo(union.width, union.height, ColorType.RGBA_8888, ColorAlphaType.UNPREMUL)

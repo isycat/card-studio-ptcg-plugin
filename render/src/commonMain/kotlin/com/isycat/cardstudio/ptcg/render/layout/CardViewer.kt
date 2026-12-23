@@ -493,7 +493,10 @@ class CardViewer(
             FrameCorners.outline(image)
             if (src == (layers?.parts ?: url)) {
                 pause()
-                wording(image, card)
+                val key = wordingKey(image, card)
+                if (wordings.has(key)) continue
+                val words = FrameWording.mask(image, key.second, width) { pause() }
+                wordings.getOrPut(key) { words }
             }
         }
     }
@@ -501,9 +504,9 @@ class CardViewer(
     // The words printed in the frame's parts [image], found once per picture (kept across viewers: a viewer is made for
     // each scene).
     private fun wording(image: org.jetbrains.skia.Image, card: PtcgCard): FrameWording.Mask? =
-        wordings.getOrPut(Triple(image, FrameWording.boxes(card.design), width)) {
-            FrameWording.mask(image, FrameWording.boxes(card.design), width)
-        }
+        wordingKey(image, card).let { key -> wordings.getOrPut(key) { FrameWording.mask(image, key.second, width) } }
+
+    private fun wordingKey(image: org.jetbrains.skia.Image, card: PtcgCard) = Triple(image, FrameWording.boxes(card.design), width)
 
     /**
      * The copyright line ([copyright]) as a part of the card. Left off ([CardInfo.hideCopyright]), it prints nothing but

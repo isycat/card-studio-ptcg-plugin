@@ -13,6 +13,8 @@ internal actual fun toRadians(degrees: Double): Double = degrees / HALF_TURN * P
 internal actual class RecentlyUsed<K, V> actual constructor(private val maxSize: Int) {
     private val values = LinkedHashMap<K, V>()
 
+    actual fun has(key: K): Boolean = key in values
+
     actual fun getOrPut(key: K, make: () -> V): V {
         // Taken out and put back, so the most recently used is last and the least recently used first.
         val kept = values.remove(key) ?: make()
