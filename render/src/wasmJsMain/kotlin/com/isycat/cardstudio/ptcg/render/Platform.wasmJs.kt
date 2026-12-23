@@ -17,7 +17,8 @@ internal actual class RecentlyUsed<K, V> actual constructor(private val maxSize:
 
     actual fun getOrPut(key: K, make: () -> V): V {
         // Taken out and put back, so the most recently used is last and the least recently used first.
-        val kept = values.remove(key) ?: make()
+        @Suppress("UNCHECKED_CAST")
+        val kept = if (key in values) values.remove(key) as V else make()
         values[key] = kept
         if (values.size > maxSize) values.remove(values.keys.first())
         return kept

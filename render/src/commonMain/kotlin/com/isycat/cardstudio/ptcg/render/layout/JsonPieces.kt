@@ -22,7 +22,7 @@ internal object JsonPieces {
             return Json.parseToJsonElement(bytes.decodeToString(start, to))
         }
         // The members too short to be split are parsed together, up to a piece at a time, and keep their places.
-        val members = members(bytes, start, to)
+        val members = members(bytes, start, to, pause)
         val found = LinkedHashMap<String, JsonElement?>()
         members.forEach { found[it.name(bytes)] = null }
         var at = 0
@@ -51,14 +51,19 @@ internal object JsonPieces {
 
     // The members of the object that starts at [start], found by its own commas and colons: those outside any string and
     // any object or array in it.
-    private fun members(bytes: ByteArray, start: Int, to: Int): List<Member> {
+    private suspend fun members(bytes: ByteArray, start: Int, to: Int, pause: suspend () -> Unit): List<Member> {
         val members = ArrayList<Member>()
         var depth = 0
         var quoted = false
         var from = start + 1
         var value = -1
         var i = start
+        var next = start + SCANNED
         while (i < to) {
+            if (i >= next) {
+                pause()
+                next = i + SCANNED
+            }
             val b = bytes[i]
             when {
                 quoted -> if (b == ESCAPE) {
@@ -86,6 +91,9 @@ internal object JsonPieces {
 
     private fun blank(b: Byte): Boolean =
         b == ' '.code.toByte() || b == '\n'.code.toByte() || b == '\r'.code.toByte() || b == '\t'.code.toByte()
+
+    // How many bytes are looked through for members at once.
+    private const val SCANNED = 500_000
 
     /** The longest piece parsed at once, in bytes. */
     internal const val PIECE = 100_000

@@ -342,28 +342,36 @@ class DesignCatalog(private val root: JsonObject, designRows: List<List<String>>
         }
 
         private const val CATALOG = "ptcg/designs/catalog.json"
+        private const val DESIGNS = "ptcg/designs/designs.tsv"
+        private const val LINES_AT_ONCE = 1000
 
         // The catalogue's tree, when [load] has parsed it.
         @Volatile
         private var tree: JsonObject? = null
 
+        // The rows of [DESIGNS], when [load] has read them.
+        @Volatile
+        private var designs: List<List<String>>? = null
+
+        private fun rows(lines: List<String>): List<List<String>> = lines.filter { it.isNotBlank() && !it.startsWith("#") }.map { line ->
+            line.split('\t').let { it + List(7 - it.size) { "" } }
+        }
+
         /** Parses the [bundled] catalogue in pieces, with a [pause] before each, so its first use has none of it to do. */
         suspend fun load(pause: suspend () -> Unit) {
             tree = JsonPieces.parse(BundledFiles.read(CATALOG)!!, pause)
+            pause()
+            designs = BundledFiles.read(DESIGNS)!!.decodeToString().lines().chunked(LINES_AT_ONCE).flatMap {
+                pause()
+                rows(it)
+            }
             pause()
             bundled
         }
 
         /** The catalogue bundled under `ptcg/designs/`. */
         val bundled: DesignCatalog by lazy {
-            val rows =
-                BundledFiles.read("ptcg/designs/designs.tsv")!!.decodeToString()
-                    .lines().filter { it.isNotBlank() && !it.startsWith("#") }.map { line ->
-                        line.split('\t').let {
-                            it +
-                                List(7 - it.size) { "" }
-                        }
-                    }
+            val rows = designs ?: rows(BundledFiles.read(DESIGNS)!!.decodeToString().lines())
             val fixes =
                 BundledFiles.read("ptcg/fixes.json")?.let { Json.parseToJsonElement(it.decodeToString()).jsonObject }
             DesignCatalog(

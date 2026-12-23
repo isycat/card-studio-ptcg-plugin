@@ -40,7 +40,9 @@ internal object EditorFiles {
         if (!parsed) {
             DesignCatalog.load(::pause)
             pause()
-            CopyrightLine.load()
+            EditorSession.warmUp(DesignCatalog.bundled)
+            pause()
+            CopyrightLine.load(::pause)
             pause()
             FrameLayerIndex.load(::pause)
             // The editor is laid out next.

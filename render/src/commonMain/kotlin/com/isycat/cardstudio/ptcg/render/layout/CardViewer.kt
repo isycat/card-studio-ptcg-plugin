@@ -1,5 +1,6 @@
 package com.isycat.cardstudio.ptcg.render.layout
 
+import com.isycat.cardstudio.kit.platform.inOneGo
 import com.isycat.cardstudio.ptcg.model.ArtLayer
 import com.isycat.cardstudio.ptcg.model.ArtPlacement
 import com.isycat.cardstudio.ptcg.model.CardElement
@@ -80,7 +81,10 @@ class CardViewer(
     }
 
     /** [card] built and laid out. */
-    fun build(card: PtcgCard): CardStage {
+    fun build(card: PtcgCard): CardStage = inOneGo { pause -> build(card, pause) }
+
+    /** [card] built and laid out, with a [pause] after each part of it. */
+    suspend fun build(card: PtcgCard, pause: suspend () -> Unit): CardStage {
         val ids = catalog.ids(card)
         val design = catalog.resolve(card.design)
         val template = catalog.styles(ids)
@@ -97,29 +101,48 @@ class CardViewer(
         val hasFlavor = card.flavor.isNotEmpty()
         val effective = effectiveStyles(template, textStyles, hasFlavor, misc.movesAlign, misc.effectAlign, misc.noTopPadding)
         val typeIcons = effective["typeIcons"]
+        pause()
 
         val name = NameComponent(effective["name"], this)
+        pause()
         val hitpoints = Hitpoints(effective["hp"], this, name)
+        pause()
         val prevolveName = PrevolveName(effective["prevolveName"], this)
         val prevolveImage = PrevolveImage(effective["prevolveImage"], this)
+        pause()
         val megaTag = MegaTag(effective["megaTag"], this)
         val genericTag = GenericTag(effective["genericTag"], this)
         val speciesTag = SpeciesTag(effective["speciesTag"], this)
+        pause()
         val dexStats = DexStats(effective["dexStats"], this)
+        pause()
         val description = Description(effective["description"], this, effective["ruleBox"], typeIcons)
+        pause()
         val moves = Moves(effective["moves"], this, typeIcons)
+        pause()
         val weakness = WeaknessResistance("weakness", effective["weakness"], this, typeIcons)
+        pause()
         val resistance = WeaknessResistance("resistance", effective["resistance"], this, typeIcons)
+        pause()
         val retreat = RetreatCost(effective["retreatCost"], this, typeIcons)
+        pause()
         val illustrator = Illustrator(effective["illustrator"], this)
+        pause()
         val rarityIcon = RarityIcon(effective["rarityIcon"], this)
+        pause()
         val typeImage = TypeImage(effective["typeImage"], this)
+        pause()
         val setNumerals = SetNumerals(effective["setNumerals"], this)
+        pause()
         val regulationMark = RegulationMark(effective["regulationMark"], this)
+        pause()
         val setIcon = SetIcon(effective["setIcon"], this)
+        pause()
         val flavorText = FlavorText(effective["flavorText"], this)
         val flavorTextDivider = FlavorTextDivider(flavorDividerStyles(effective), this)
+        pause()
         val battleStyles = BattleStyleMarks(effective["battleStyles"], this)
+        pause()
 
         // The site's `setRelations`.
         setIcon.setNumerals = setNumerals
@@ -149,27 +172,36 @@ class CardViewer(
         name.setSubname(ViewerText.of(card.prefix))
         name.setSurname(surname(card, nameStyles))
         name.setCustomSurnameSymbol(misc.nameSymbol?.takeIf { ids.nameSymbolId == "0" })
+        pause()
         val tag = tagText(card, template)
         megaTag.setMegaTag(tag)
         genericTag.setGenericTag(tag)
         speciesTag.setSpeciesTag(tag)
+        pause()
         hitpoints.setHitpoints(card.hp.takeIf { it.isNotBlank() })
         hitpoints.setHpText(labels.hp)
+        pause()
         prevolveName.setPrevolveText(prevolveText(card, template))
         val prevolve = card.evolvesFromPicture
         prevolveImage.setPrevolveImage(prevolve?.source, whole = prevolve?.source?.startsWith(Pokedex.PREFIX) == true)
         prevolveImage.setPrevolveImageSize(prevolve?.scale ?: 1.0)
+        pause()
         dexStats.setDexStats(ViewerText.of(card.dex))
         moves.setTextAfter(labels.afterMoves?.let(ViewerText::of))
         moves.setMoves(card.moves.mapIndexed { i, m -> moveData(i, m) })
+        pause()
         description.setTextAfter(labels.afterEffect?.let(ViewerText::of))
         description.setDescription(reminders(ViewerText.of(card.effect)))
         val rule = misc.rule?.let(ViewerText::of) ?: effective["ruleBox"].takeIf { it.isVisible }?.str("text")
         description.setRuleBox(rule?.let { placeholders(it, card) })
+        pause()
         setWeaknessResistance(weakness, card.weakness, misc.weaknessSymbol, Operator.TIMES, labels.weakness)
         setWeaknessResistance(resistance, card.resistance, misc.resistanceSymbol, Operator.MINUS, labels.resistance)
+        pause()
         retreat.set(card.retreat, retreatTypeId(misc.retreatType), misc.retreatType?.takeIf { EnergyType.parse(it) == null })
+        pause()
         illustrator.setIllustrator(ViewerText.of(card.info.illustrator))
+        pause()
         regulationMark.setRegulationMarkText(card.info.regulation)
         if (ids.regulationMarkId == "0") regulationMark.setCustomRegulationMark(markPicture(misc.regulationMark))
         setIcon.setCustomSetIconText(ViewerText.of(card.info.setText))
@@ -180,6 +212,7 @@ class CardViewer(
         }
         setNumerals.setCardNumber(card.info.number)
         setNumerals.setTotalInSet(card.info.total)
+        pause()
         if (ids.rarityIconId ==
             "0"
         ) {
@@ -188,9 +221,11 @@ class CardViewer(
             )
         }
         typeImage.set(misc.typeSymbol?.takeIf { ids.typeImageId == "0" }, misc.typeSymbolCount)
+        pause()
         flavorText.setFlavorText(ViewerText.of(card.flavor))
         flavorTextDivider.setHasFlavorText(hasFlavor)
         battleStyles.set(card.battleStyles)
+        pause()
 
         val components =
             listOf(
@@ -220,14 +255,17 @@ class CardViewer(
         // The site refreshes every part once its styles and values are in (twice here, so parts that place themselves
         // by others see them settled).
         repeat(2) {
-            refresh(
-                listOf(
+            val steps =
+                listOf<() -> Unit>(
                     { hitpoints.refresh() }, { prevolveName.refresh() }, { megaTag.refresh() }, { genericTag.refresh() },
                     { speciesTag.refresh() }, { dexStats.refresh() }, { description.reposition() }, { moves.reposition() },
                     { weakness.refresh() }, { resistance.refresh() }, { flavorTextDivider.refresh() },
                     { setIcon.reposition() }, { regulationMark.reposition() }, { illustrator.refresh() }, { flavorText.refresh() },
-                ),
-            )
+                )
+            for (step in steps) {
+                step()
+                pause()
+            }
         }
 
         val clip = template["clip"]
@@ -235,6 +273,9 @@ class CardViewer(
         // A frame not split yet still prints its own copyright line, so none is drawn over it.
         val line = CopyrightLine.of(templateUrl)?.takeIf { misc.hideFrame || layerIndex(templateUrl) != null }
         val frame = if (misc.hideFrame) null else frameLayers(templateUrl, misc)
+        pause()
+        val words = frame?.parts?.image?.let { wording(it, card, pause) }
+        pause()
         return CardStage(
             width = width,
             height = height,
@@ -248,7 +289,7 @@ class CardViewer(
             background = misc.background?.let(::background),
             frameLayers = frame,
             omitFrameStrip = misc.omitFrame,
-            wording = frame?.parts?.image?.let { wording(it, card) },
+            wording = words,
             framePictures = if (misc.hideFrame) emptyList() else framePictures(template),
             art = card.art.mapIndexedNotNull { i, a -> a.takeUnless { it.hidden }?.let(::art)?.let { CardStage.Art(i, a.placement, it) } },
             parts = components.map { (c, e) -> part(c, e, moves) } + listOfNotNull(copyrightPart(line, card.info)),
@@ -257,8 +298,6 @@ class CardViewer(
             }?.let { CardStage.TextFilter(it.str("colorToReplace"), it.str("color"), width, height) },
         )
     }
-
-    private fun refresh(steps: List<() -> Unit>) = steps.forEach { it() }
 
     // The card's text overrides by the site's field names.
     private fun cardTextStyles(card: PtcgCard): CardTextStyles = CardTextStyles(
@@ -493,20 +532,20 @@ class CardViewer(
             FrameCorners.outline(image)
             if (src == (layers?.parts ?: url)) {
                 pause()
-                val key = wordingKey(image, card)
-                if (wordings.has(key)) continue
-                val words = FrameWording.mask(image, key.second, width) { pause() }
-                wordings.getOrPut(key) { words }
+                wording(image, card, pause)
             }
         }
     }
 
     // The words printed in the frame's parts [image], found once per picture (kept across viewers: a viewer is made for
     // each scene).
-    private fun wording(image: org.jetbrains.skia.Image, card: PtcgCard): FrameWording.Mask? =
-        wordingKey(image, card).let { key -> wordings.getOrPut(key) { FrameWording.mask(image, key.second, width) } }
-
-    private fun wordingKey(image: org.jetbrains.skia.Image, card: PtcgCard) = Triple(image, FrameWording.boxes(card.design), width)
+    private suspend fun wording(image: org.jetbrains.skia.Image, card: PtcgCard, pause: suspend () -> Unit): FrameWording.Mask? {
+        val boxes = FrameWording.boxes(card.design)
+        val key = Triple(image, boxes, width)
+        if (wordings.has(key)) return wordings.getOrPut(key) { FrameWording.mask(image, boxes, width) }
+        val words = FrameWording.mask(image, boxes, width) { pause() }
+        return wordings.getOrPut(key) { words }
+    }
 
     /**
      * The copyright line ([copyright]) as a part of the card. Left off ([CardInfo.hideCopyright]), it prints nothing but

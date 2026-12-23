@@ -35,7 +35,7 @@ object FrameWording {
 
     /**
      * The words of [frame] (drawn [cardWidth] card units wide) in [boxes], or null when there are none. [between] runs
-     * after each box, for a caller that pauses there.
+     * after each step of a box, for a caller that pauses there.
      */
     internal inline fun mask(frame: Image, boxes: List<Rect>, cardWidth: Double, between: () -> Unit = {}): Mask? {
         val scale = frame.width / cardWidth
@@ -57,6 +57,7 @@ object FrameWording {
         for (box in pixelBoxes) {
             val info = ImageInfo(box.width, box.height, ColorType.RGBA_8888, ColorAlphaType.UNPREMUL)
             val pixels = pixelsOf(frame, box.left, box.top, info) ?: continue
+            between()
             val coverage = coverage(pixels, box.width, box.height) ?: continue
             paint(out, union, box, coverage)
             any = true
@@ -103,15 +104,19 @@ object FrameWording {
             (1 until height - 1).flatMap { listOf(it * width, it * width + width - 1) }
         if (median(edge.map { channel(it, ALPHA) }) < HALF) return ramped(FloatArray(n) { channel(it, ALPHA) })
         // Colours premultiplied, so a soft edge into see-through counts as far from the strip as it is.
-        val colours = Array(n) { i -> FloatArray(RGB) { c -> channel(i, c) * channel(i, ALPHA) } }
-        val strip = FloatArray(RGB) { c -> median(edge.map { colours[it][c] }) }
-        val distances = FloatArray(n) { i -> distance(colours[i], strip) }
+        val colours = FloatArray(n * RGB)
+        for (i in 0 until n) {
+            val alpha = channel(i, ALPHA)
+            for (c in 0 until RGB) colours[i * RGB + c] = channel(i, c) * alpha
+        }
+        val strip = FloatArray(RGB) { c -> median(edge.map { colours[it * RGB + c] }) }
+        val distances = FloatArray(n) { i -> distance(colours, i * RGB, strip) }
         val far = distances.copyOf().apply { sort() }[((n - 1) * WORD_SHARE).roundToInt()]
         val word = FloatArray(RGB)
         var count = 0
         for (i in 0 until n) {
             if (distances[i] < far) continue
-            for (c in 0 until RGB) word[c] += colours[i][c]
+            for (c in 0 until RGB) word[c] += colours[i * RGB + c]
             count++
         }
         val towards = FloatArray(RGB) { c -> word[c] / count - strip[c] }
@@ -119,8 +124,9 @@ object FrameWording {
         if (length < MIN_CONTRAST) return null
         return ramped(
             FloatArray(n) { i ->
-                (0 until RGB).sumOf { c -> ((colours[i][c] - strip[c]) * towards[c]).toDouble() }.toFloat() /
-                    length
+                var along = 0.0
+                for (c in 0 until RGB) along += ((colours[i * RGB + c] - strip[c]) * towards[c]).toDouble()
+                along.toFloat() / length
             },
         )
     }
@@ -133,11 +139,12 @@ object FrameWording {
 
     private fun median(values: List<Float>): Float = values.sorted().let { it[it.size / 2] }
 
-    private fun distance(a: FloatArray, b: FloatArray): Float = sqrt(
-        (0 until RGB).sumOf {
-            ((a[it] - b[it]) * (a[it] - b[it])).toDouble()
-        },
-    ).toFloat()
+    // From the colour in [colours] at [at] to [b].
+    private fun distance(colours: FloatArray, at: Int, b: FloatArray): Float {
+        var sum = 0.0
+        for (c in 0 until RGB) sum += ((colours[at + c] - b[c]) * (colours[at + c] - b[c])).toDouble()
+        return sqrt(sum).toFloat()
+    }
 
     private const val SCARLET_AND_VIOLET = "scarlet-and-violet"
 

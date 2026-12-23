@@ -489,6 +489,9 @@ class CardScene(
         /** [card] laid out by [viewer] (which brings the pictures) as a scene of its parts. */
         fun of(card: PtcgCard, viewer: CardViewer): CardScene = of(card, viewer.build(card))
 
+        /** [of], with a [pause] after each part laid out. */
+        suspend fun of(card: PtcgCard, viewer: CardViewer, pause: suspend () -> Unit): CardScene = of(card, viewer.build(card, pause))
+
         fun of(card: PtcgCard, stage: CardStage): CardScene = Builder(card, stage).build()
 
         /** The key of what the frame prints over its fill (its parts), drawn over the pictures placed over the border. */

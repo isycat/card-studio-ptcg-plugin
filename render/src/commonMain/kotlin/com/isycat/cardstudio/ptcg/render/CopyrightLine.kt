@@ -1,6 +1,7 @@
 package com.isycat.cardstudio.ptcg.render
 
 import com.isycat.cardstudio.kit.io.BundledFiles
+import kotlin.concurrent.Volatile
 
 /**
  * The copyright line along the bottom of a frame picture (`©2023 Pokémon / Nintendo / Creatures / GAME FREAK`). The
@@ -36,9 +37,21 @@ object CopyrightLine {
     /** The line printed in the frame picture at [src] (an address or path ending in the asset pack's `cards/…`), if known. */
     fun of(src: String): Line? = lines[src.substringAfter(CARDS, "")]
 
-    /** Reads the lines now, so the first [of] doesn't. */
-    fun load() {
-        lines.size
+    // The lines, when [load] has read them.
+    @Volatile
+    private var loaded: Map<String, Line>? = null
+
+    /** Reads the lines a piece at a time, with a [pause] before each, so the first [of] doesn't. */
+    suspend fun load(pause: suspend () -> Unit) {
+        val found = HashMap<String, Line>()
+        for ((name, line) in FILES) {
+            pause()
+            for (rows in rows(name).chunked(LINES_AT_ONCE)) {
+                pause()
+                rows.associateTo(found) { row -> row.split('\t').let { it[0] to line(it) } }
+            }
+        }
+        loaded = found
     }
 
     private const val CARDS = "/assets/cards/"
@@ -46,42 +59,40 @@ object CopyrightLine {
     private const val SIZE = 13.0
     private const val OWNERS_SPACED = "Pokémon / Nintendo / Creatures / GAMEFREAK"
 
-    private fun rows(name: String): List<List<String>> = BundledFiles.read("ptcg/designs/$name")?.decodeToString()?.lines().orEmpty()
+    private fun rows(name: String): List<String> = BundledFiles.read("ptcg/designs/$name")?.decodeToString()?.lines().orEmpty()
         .filterNot { it.startsWith("#") || it.isBlank() }
-        .map { it.split('\t') }
 
-    private val lines: Map<String, Line> by lazy { scarletAndViolet + older }
-
-    private val scarletAndViolet: Map<String, Line> by lazy {
-        rows("copyright.tsv").associate { f ->
-            f[0] to Line(
-                year = f[1].toInt(),
-                colour = f[4],
-                middle = f[6].toDouble(),
-                baseline = f[7].toDouble(),
-                spaced = f[2] == "1",
-                bold = f[3] == "1",
-                clear = f[5] == "clear",
-                stretch = f[8].toDouble(),
-            )
-        }
+    private val lines: Map<String, Line> by lazy {
+        loaded ?: FILES.flatMap { (name, line) -> rows(name).map { row -> row.split('\t').let { it[0] to line(it) } } }.toMap()
     }
+
+    private fun scarletAndViolet(f: List<String>) = Line(
+        year = f[1].toInt(),
+        colour = f[4],
+        middle = f[6].toDouble(),
+        baseline = f[7].toDouble(),
+        spaced = f[2] == "1",
+        bold = f[3] == "1",
+        clear = f[5] == "clear",
+        stretch = f[8].toDouble(),
+    )
 
     // path, words, colour, middle, baseline, size, stretch, bold (1 or 0)
-    private val older: Map<String, Line> by lazy {
-        rows("copyright-older.tsv").associate { f ->
-            f[0] to Line(
-                year = YEAR.find(f[1])?.value?.toInt() ?: 0,
-                colour = f[2],
-                middle = f[3].toDouble(),
-                baseline = f[4].toDouble(),
-                bold = f[7] == "1",
-                stretch = f[6].toDouble(),
-                words = f[1],
-                size = f[5].toDouble(),
-            )
-        }
-    }
+    private fun older(f: List<String>) = Line(
+        year = YEAR.find(f[1])?.value?.toInt() ?: 0,
+        colour = f[2],
+        middle = f[3].toDouble(),
+        baseline = f[4].toDouble(),
+        bold = f[7] == "1",
+        stretch = f[6].toDouble(),
+        words = f[1],
+        size = f[5].toDouble(),
+    )
+
+    // Each file, and how a row of it is read.
+    private val FILES = listOf("copyright.tsv" to ::scarletAndViolet, "copyright-older.tsv" to ::older)
+
+    private const val LINES_AT_ONCE = 500
 
     private val YEAR = Regex("\\d{4}")
 }
