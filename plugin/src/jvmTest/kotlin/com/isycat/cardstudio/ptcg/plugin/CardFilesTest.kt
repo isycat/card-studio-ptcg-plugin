@@ -2,6 +2,7 @@ package com.isycat.cardstudio.ptcg.plugin
 
 import com.isycat.cardstudio.kit.desktop.GeneratorMicroApp
 import com.isycat.cardstudio.kit.dev.DevHost
+import com.isycat.cardstudio.kit.dev.useComposeGraphics
 import com.isycat.cardstudio.kit.print.PrintSize
 import com.isycat.cardstudio.ptcg.model.CardCodec
 import com.isycat.cardstudio.ptcg.model.Design
@@ -9,6 +10,7 @@ import com.isycat.cardstudio.ptcg.model.PtcgCard
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.nio.file.Files
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -18,6 +20,9 @@ import kotlin.test.assertTrue
  * file for editing". The sheet asks the tab to draw a .ptcgcard, and to open one, before the tab has been shown.
  */
 class CardFilesTest {
+    @BeforeTest
+    fun graphics() = useComposeGraphics()
+
     private val dir = Files.createTempDirectory("ptcg-files").toFile()
     private val host = DevHost(File(dir, "config"))
     private val app = GeneratorMicroApp(PtcgGenerator())

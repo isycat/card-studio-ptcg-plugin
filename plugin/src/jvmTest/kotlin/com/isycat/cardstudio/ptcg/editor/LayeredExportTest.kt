@@ -1,6 +1,7 @@
 package com.isycat.cardstudio.ptcg.editor
 
 import androidx.compose.ui.geometry.Rect
+import com.isycat.cardstudio.kit.dev.useComposeGraphics
 import com.isycat.cardstudio.layered.LayeredFiles
 import com.isycat.cardstudio.layered.PixelLayer
 import com.isycat.cardstudio.ptcg.model.CardElement
@@ -11,11 +12,15 @@ import com.isycat.cardstudio.ptcg.render.CardExport
 import com.isycat.cardstudio.ptcg.render.CardScene
 import com.isycat.cardstudio.ptcg.render.layout.CardViewer
 import java.nio.file.Files
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class LayeredExportTest {
+    @BeforeTest
+    fun graphics() = useComposeGraphics()
+
     private val card = PtcgCard(
         design = Design(type = "psychic", subtype = "basic"),
         name = "Mew",

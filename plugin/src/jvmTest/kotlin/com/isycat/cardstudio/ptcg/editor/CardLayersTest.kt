@@ -1,15 +1,20 @@
 package com.isycat.cardstudio.ptcg.editor
 
+import com.isycat.cardstudio.kit.dev.useComposeGraphics
 import com.isycat.cardstudio.kit.print.PrintSize
 import com.isycat.cardstudio.ptcg.model.Design
 import com.isycat.cardstudio.ptcg.model.PtcgCard
 import com.isycat.cardstudio.ptcg.render.CardExport
 import com.isycat.cardstudio.ptcg.render.CardScene
 import com.isycat.cardstudio.ptcg.render.layout.CardViewer
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class CardLayersTest {
+    @BeforeTest
+    fun graphics() = useComposeGraphics()
+
     /** "pokemon and magic cards might be 88.9x63.5/64/64.2 in our creators instead of 88x63, fix it". */
     @Test
     fun `a card sent to the sheet prints 63 by 88 mm`() {
