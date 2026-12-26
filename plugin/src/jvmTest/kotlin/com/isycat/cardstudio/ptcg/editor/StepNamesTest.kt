@@ -1,5 +1,7 @@
 package com.isycat.cardstudio.ptcg.editor
 
+import com.isycat.cardstudio.ptcg.TestCards
+import com.isycat.cardstudio.ptcg.session
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,8 +47,7 @@ class StepNamesTest {
             }.toList()
         }.distinct()
         assertTrue(keys.size > 10, "the scan found the fields' keys: $keys")
-        val editor = CardEditor::class.java // the override is what the editor's history uses
-        assertTrue(editor.declaredMethods.any { it.name == "stepName" }, "the editor names its steps")
+        assertEquals("Change HP", TestCards.ex.session().editor.stepName("hp"), "the editor names its steps")
         val unnamed = keys.filter { key -> StepNames.of(key).let { it == null || it == "Edit card" } && !generic(key) }
         assertEquals(emptyList(), unnamed, "keys with no step name of this maker's")
     }

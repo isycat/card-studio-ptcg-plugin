@@ -1,6 +1,7 @@
 package com.isycat.cardstudio.ptcg.ui
 
 import com.isycat.cardstudio.kit.ui.PartMap
+import com.isycat.cardstudio.kit.ui.PicturePanelKeys
 
 /** Where each part of the card is edited, as the kit's [com.isycat.cardstudio.kit.ui.PartFields] looks it up. */
 object Parts : PartMap {
@@ -21,7 +22,7 @@ object Parts : PartMap {
     /** The panel section [part] is edited in. */
     override fun sectionOf(part: String): String = when {
         part.startsWith("move:") -> Sections.MOVES
-        part.startsWith("art:") || part == "evolves-from-art" -> Sections.ART
+        part.startsWith("art:") -> Sections.ART
         else ->
             when (part) {
                 "frame", "type", "rarity" -> Sections.DESIGN
@@ -37,7 +38,8 @@ object Parts : PartMap {
 /** The panels' sections, by id. */
 object Sections {
     const val DESIGN = "design"
-    const val ART = "art"
+    const val ART = PicturePanelKeys.ARTWORK
+    const val VARIATION = "variation"
     const val CARD = "card"
     const val MOVES = "moves"
     const val EFFECT = "effect"

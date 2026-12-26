@@ -1,101 +1,58 @@
 package com.isycat.cardstudio.ptcg.plugin
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FolderSpecial
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.input.key.KeyEvent
-import com.isycat.cardstudio.generator.GeneratorHost
-import com.isycat.cardstudio.generator.GeneratorMenuItem
-import com.isycat.cardstudio.kit.editor.CardEditorSession
-import com.isycat.cardstudio.kit.editor.PluginPrefs
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.isycat.cardstudio.kit.editor.CardDocument
+import com.isycat.cardstudio.kit.editor.CardPrefs
+import com.isycat.cardstudio.kit.editor.CardSession
+import com.isycat.cardstudio.kit.editor.CardStart
 import com.isycat.cardstudio.kit.editor.SceneBuilder
-import com.isycat.cardstudio.kit.io.localFile
+import com.isycat.cardstudio.kit.ui.PanelOrder
 import com.isycat.cardstudio.kit.ui.PartFields
-import com.isycat.cardstudio.kit.ui.PreviewView
-import com.isycat.cardstudio.kit.ui.SectionStates
+import com.isycat.cardstudio.kit.ui.PicturePanelKeys
 import com.isycat.cardstudio.ptcg.editor.ArtStore
 import com.isycat.cardstudio.ptcg.editor.BuiltScene
-import com.isycat.cardstudio.ptcg.editor.CardEditor
 import com.isycat.cardstudio.ptcg.editor.DesignChoices
 import com.isycat.cardstudio.ptcg.editor.EditorActions
-import com.isycat.cardstudio.ptcg.editor.PokemonArt
 import com.isycat.cardstudio.ptcg.editor.SceneRenderer
-import com.isycat.cardstudio.ptcg.editor.designPictures
+import com.isycat.cardstudio.ptcg.editor.StepNames
+import com.isycat.cardstudio.ptcg.model.CardCodec
 import com.isycat.cardstudio.ptcg.model.PtcgCard
 import com.isycat.cardstudio.ptcg.render.AssetPack
 import com.isycat.cardstudio.ptcg.render.layout.DesignCatalog
+import com.isycat.cardstudio.ptcg.ui.CardEditorScreen
 import com.isycat.cardstudio.ptcg.ui.Parts
 import com.isycat.cardstudio.ptcg.ui.Sections
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import com.isycat.editormodule.extension.DocumentContext
 
-/**
- * Everything the card editor tab keeps while cardSTUDIO runs, for one [host]: the card and its history, its pictures,
- * the preview's view and the panels' state. It lives as long as the tab, so switching tabs loses nothing.
- */
-class EditorSession(override val host: GeneratorHost, val catalog: DesignCatalog = DesignCatalog.bundled, scope: CoroutineScope? = null) :
-    CardEditorSession<PtcgCard> {
-    val scope: CoroutineScope = scope ?: CoroutineScope(SupervisorJob() + Dispatchers.Main)
+/** Everything the editor of one open Pokémon card keeps: the card and its history, its pictures and how it's drawn. */
+class EditorSession(context: DocumentContext, prefs: CardPrefs, start: CardStart<PtcgCard>, private val cards: PokemonCards) :
+    CardSession<PtcgCard>(context, prefs, PANELS) {
+    /** The design pictures. */
+    val pack: AssetPack = cards.pack
+    val art = ArtStore(pack, cards.pokemon, context.files, context.scope)
 
-    val prefs = PluginPrefs.of(host, PtcgGenerator.ID, "cardSTUDIO PTCG plugin preferences")
-
-    /** The design pictures ([designPictures]). */
-    val pack: AssetPack = designPictures(prefs, host)
-    val art = ArtStore(pack, PokemonArt(host.configDir?.let { localFile(it, "pokemon") }))
-    val editor = CardEditor(prefs, art)
-    val renderer = SceneRenderer(art, catalog)
-    val scenes = SceneBuilder<PtcgCard, BuiltScene>("ptcg-cards", renderer::prepare, renderer::build)
-    override val actions = EditorActions(editor, scenes, host, this.scope, catalog)
-    val choices = DesignChoices(catalog)
-    val view = PreviewView()
-    val sections = SectionStates(startCollapsed = setOf(Sections.MISC))
-    val fields = PartFields(editor, Parts)
-
-    /** True while the preview has keyboard focus, so Delete removes the picked picture or move rather than text. */
-    var previewFocused by mutableStateOf(false)
-
-    init {
-        warmUp(catalog)
-        editor.newCard(actions.starter(), blank = true)
+    override val editor = object : CardDocument<PtcgCard>(start, art, CardCodec) {
+        override fun stepName(key: Any?): String = StepNames.of(key) ?: super.stepName(key)
     }
 
-    /** The card's file commands, for the shell's menu and the preview's file menu: the kit's, and Frames folder…. */
-    override val menuItems: List<GeneratorMenuItem> get() = actions.menuItems(
-        listOfNotNull(
-            GeneratorMenuItem("Frames folder…", actions::chooseFramesFolder, null, Icons.Outlined.FolderSpecial)
-                .takeIf { actions.canChooseFramesFolder },
-        ),
-    )
+    // The designs are loaded by the time the editor shows, which is when these are first used.
+    val catalog: DesignCatalog get() = cards.catalog
+    val choices: DesignChoices get() = cards.choices
+    private val renderer by lazy { SceneRenderer(art, catalog) }
 
-    /** The tab's shortcuts, for keys no field took (the kit's). */
-    override fun onKeyEvent(event: KeyEvent): Boolean = actions.onKey(event, view, previewFocused)
+    val scenes = SceneBuilder<PtcgCard, BuiltScene>(cards.thread, { renderer.prepare(it) }) { renderer.build(it) }
+    override val actions = EditorActions(this, cards)
+    override val fields = PartFields(editor, Parts)
 
-    companion object {
-        /**
-         * Fills the catalogue's lookups once, here, on one thread: they're filled lazily and aren't safe to fill from the
-         * scene thread and the UI at once, but reading them afterwards is.
-         */
-        fun warmUp(catalog: DesignCatalog) {
-            CATEGORIES.forEach { catalog.idOf(it, "") }
-            catalog.eras.forEach { catalog.subLabel(it) }
-        }
+    @Composable
+    override fun Screen(modifier: Modifier) = CardEditorScreen(this, modifier)
 
-        private val CATEGORIES =
-            listOf(
-                "baseSets",
-                "supertypes",
-                "types",
-                "subtypes",
-                "variations",
-                "rarities",
-                "regulationMarks",
-                "setIcons",
-                "rarityIcons",
-                "nameSymbols",
-                "typeImages",
-            )
+    private companion object {
+        val PANELS = PanelOrder(
+            left = listOf(Sections.DESIGN) + PicturePanelKeys.ALL + Sections.VARIATION,
+            right = listOf(Sections.CARD, Sections.MOVES, Sections.EFFECT, Sections.STATS, Sections.INFO, Sections.MISC),
+            folded = setOf(Sections.MISC),
+        )
     }
 }

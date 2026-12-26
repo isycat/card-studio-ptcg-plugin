@@ -1,23 +1,14 @@
 package com.isycat.cardstudio.ptcg.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.isycat.cardstudio.kit.card.CardHitMap
-import com.isycat.cardstudio.kit.ui.ControlHeight
-import com.isycat.cardstudio.kit.ui.LocalLabelWidth
 import com.isycat.cardstudio.kit.ui.OnCardEdit
 import com.isycat.cardstudio.kit.ui.OnCardFields
 import com.isycat.cardstudio.kit.ui.PanelField
@@ -25,6 +16,8 @@ import com.isycat.cardstudio.kit.ui.PickOption
 import com.isycat.cardstudio.kit.ui.SettingRow
 import com.isycat.cardstudio.kit.ui.SliderField
 import com.isycat.cardstudio.kit.ui.SwitchSetting
+import com.isycat.cardstudio.kit.ui.Unlabelled
+import com.isycat.cardstudio.kit.ui.backTo
 import com.isycat.cardstudio.ptcg.editor.DesignChoices
 import com.isycat.cardstudio.ptcg.editor.DesignLook
 import com.isycat.cardstudio.ptcg.editor.STATS_STEP
@@ -69,10 +62,11 @@ private val MOVE_FIELDS = setOf("name", "cost", "damage", "text")
  */
 internal class CardFieldEdits(
     private val session: EditorSession,
-    private val card: PtcgCard,
     private val look: DesignLook,
     private val icons: FieldIcons,
 ) : OnCardFields {
+    private val card: PtcgCard get() = session.editor.card
+
     override fun edits(field: String): Boolean = editsOnCard(card, field)
 
     /** The part a field belongs to: a move's field is the move's, and everything else is its own. */
@@ -174,7 +168,10 @@ internal class CardFieldEdits(
                         onSubmit = onClose,
                     )
                 }
-            "number" -> panel("Card number", 260.dp) { NumberFields(session, card.info, onClose) }
+            "number" ->
+                panel("Card number", 260.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically) { NumberFields(card.info, onClose) { _, change -> session.info(change) } }
+                }
             "rarity" -> rarityMenu(session, card)
             "flavor" ->
                 panel("Flavour text", 400.dp, hint = LINES) {
@@ -297,38 +294,19 @@ private fun AmountField(session: EditorSession, label: String, typed: String, pl
 @Composable
 private fun StripFields(session: EditorSession, card: PtcgCard, look: DesignLook) {
     val misc = card.misc
-    SettingRow("Opacity") {
-        SliderField(
-            misc.stripOpacity,
-            { v -> session.misc("strip-opacity") { it.copy(stripOpacity = v) } },
-            0.0..1.0,
-            unit = "%",
-            shownScale = PERCENT,
-            default = 1.0,
-        )
+    val opacity = { v: Double -> session.misc("strip-opacity") { it.copy(stripOpacity = v) } }
+    val hue = { v: Double -> session.misc("strip-hue") { it.copy(stripHue = v) } }
+    val saturation = { v: Double -> session.misc("strip-saturation") { it.copy(stripSaturation = v) } }
+    val brightness = { v: Double -> session.misc("strip-brightness") { it.copy(stripBrightness = v) } }
+    SettingRow("Opacity", menu = backTo("100%") { opacity(1.0) }) {
+        SliderField(misc.stripOpacity, opacity, 0.0..1.0, unit = "%", shownScale = PERCENT)
     }
-    SettingRow("Hue") {
-        SliderField(misc.stripHue, { v -> session.misc("strip-hue") { it.copy(stripHue = v) } }, -180.0..180.0, unit = "°", default = 0.0)
+    SettingRow("Hue", menu = backTo("0°") { hue(0.0) }) { SliderField(misc.stripHue, hue, -180.0..180.0, unit = "°") }
+    SettingRow("Saturation", menu = backTo("100%") { saturation(1.0) }) {
+        SliderField(misc.stripSaturation, saturation, 0.0..2.0, unit = "%", shownScale = PERCENT)
     }
-    SettingRow("Saturation") {
-        SliderField(
-            misc.stripSaturation,
-            { v -> session.misc("strip-saturation") { it.copy(stripSaturation = v) } },
-            0.0..2.0,
-            unit = "%",
-            shownScale = PERCENT,
-            default = 1.0,
-        )
-    }
-    SettingRow("Brightness") {
-        SliderField(
-            misc.stripBrightness,
-            { v -> session.misc("strip-brightness") { it.copy(stripBrightness = v) } },
-            0.0..2.0,
-            unit = "%",
-            shownScale = PERCENT,
-            default = 1.0,
-        )
+    SettingRow("Brightness", menu = backTo("100%") { brightness(1.0) }) {
+        SliderField(misc.stripBrightness, brightness, 0.0..2.0, unit = "%", shownScale = PERCENT)
     }
     SwitchSetting("Omit frame", misc.omitFrame, hint = "Leaves the border unprinted: nothing under it prints there") { v ->
         session.misc("omit-frame") { it.copy(omitFrame = v) }
@@ -338,35 +316,6 @@ private fun StripFields(session: EditorSession, card: PtcgCard, look: DesignLook
             session.info { it.copy(hideCopyright = !v) }
         }
     }
-}
-
-/** The card's number and how many are in the set, as the small print prints them. */
-@Composable
-private fun NumberFields(session: EditorSession, info: CardInfo, onClose: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        PanelField(info.number, { v -> session.info { it.copy(number = v) } }, Modifier.weight(1f), placeholder = "2", onSubmit = onClose)
-        Box(Modifier.height(ControlHeight).width(20.dp), contentAlignment = Alignment.Center) {
-            Text(
-                "/",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-        }
-        PanelField(
-            info.total,
-            { v -> session.info { it.copy(total = v) } },
-            Modifier.weight(1f),
-            placeholder = "198",
-            onSubmit = onClose,
-        )
-    }
-}
-
-/** A row of the side panel shown on the card, where the editor's own header names the field, so its label is left out. */
-@Composable
-private fun Unlabelled(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalLabelWidth provides 0.dp) { content() }
 }
 
 private fun EditorSession.info(change: (CardInfo) -> CardInfo) = editor.edit("info") { it.copy(info = change(it.info)) }

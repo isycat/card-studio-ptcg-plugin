@@ -185,6 +185,7 @@ class CardViewer(
         val prevolve = card.evolvesFromPicture
         prevolveImage.setPrevolveImage(prevolve?.source, whole = prevolve?.source?.startsWith(Pokedex.PREFIX) == true)
         prevolveImage.setPrevolveImageSize(prevolve?.scale ?: 1.0)
+        prevolveImage.setPrevolveImagePlace(prevolve?.x ?: 0.0, prevolve?.y ?: 0.0)
         pause()
         dexStats.setDexStats(ViewerText.of(card.dex))
         moves.setTextAfter(labels.afterMoves?.let(ViewerText::of))

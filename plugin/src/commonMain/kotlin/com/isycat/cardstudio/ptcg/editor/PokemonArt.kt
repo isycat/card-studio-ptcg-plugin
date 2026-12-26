@@ -1,12 +1,7 @@
 package com.isycat.cardstudio.ptcg.editor
 
-import com.isycat.cardstudio.kit.io.LocalFile
-import com.isycat.cardstudio.kit.io.isFile
-import com.isycat.cardstudio.kit.io.localFile
-import com.isycat.cardstudio.kit.io.mkdirs
-import com.isycat.cardstudio.kit.io.parentFile
-import com.isycat.cardstudio.kit.io.readBytes
-import com.isycat.cardstudio.kit.io.writeThroughTemp
+import com.isycat.cardstudio.kit.io.fileInside
+import com.isycat.cardstudio.kit.io.writeFile
 import com.isycat.cardstudio.kit.platform.fetchBytes
 import com.isycat.cardstudio.ptcg.model.Pokedex
 import org.jetbrains.skia.Bitmap
@@ -16,6 +11,7 @@ import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.IRect
 import org.jetbrains.skia.ImageInfo
 import org.jetbrains.skia.Surface
+import toolkit.files.FilePath
 import org.jetbrains.skia.Image as SkiaImage
 
 /**
@@ -23,9 +19,9 @@ import org.jetbrains.skia.Image as SkiaImage
  * copy on GitHub) and kept in [folder] where there's one, cut down to the Pokémon itself ([trim]), so the design's little
  * window can show it whole at the size real cards do. [fetch] does the fetching, so tests can do without the web.
  */
-class PokemonArt(private val folder: LocalFile?, private val fetch: suspend (url: String) -> ByteArray = ::download) {
+class PokemonArt(private val folder: FilePath?, private val fetch: suspend (url: String) -> ByteArray = ::download) {
     /** The picture of [entry], from the folder, or null when it isn't there yet. */
-    fun cached(entry: Pokedex.Entry): ByteArray? = file(entry)?.takeIf { it.isFile }?.readBytes()
+    fun cached(entry: Pokedex.Entry): ByteArray? = folder?.let { fileInside(it, nameOf(entry)) }
 
     /**
      * The picture of [entry], fetched and kept when it isn't there yet, and trimmed. Slow: call it off the UI thread.
@@ -35,15 +31,12 @@ class PokemonArt(private val folder: LocalFile?, private val fetch: suspend (url
         cached(entry)?.let { return it }
         val image = SkiaImage.makeFromEncoded(fetch(url(entry)))
         val png = trim(image)
-        file(entry)?.let { target ->
-            target.parentFile?.mkdirs()
-            writeThroughTemp(target, png)
-        }
+        folder?.let { writeFile(it.resolve(nameOf(entry)), png) }
         return png
     }
 
     // In a folder of their own, apart from the head-and-shoulders cuts kept before.
-    private fun file(entry: Pokedex.Entry): LocalFile? = folder?.let { localFile(it, "$WHOLE/${entry.id}.png") }
+    private fun nameOf(entry: Pokedex.Entry): String = "$WHOLE/${entry.id}.png"
 
     companion object {
         /** Where the official artwork is: PokeAPI's sprites, by artwork number. */

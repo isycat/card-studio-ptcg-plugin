@@ -11,6 +11,8 @@ import com.isycat.cardstudio.ptcg.model.webHostAndPath
 import com.isycat.cardstudio.ptcg.render.layout.CardViewer
 import com.isycat.cardstudio.ptcg.render.layout.ImageSource
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlin.concurrent.Volatile
@@ -30,7 +32,7 @@ import org.jetbrains.skia.Image as SkiaImage
  * pixels ([PictureCache]): drawn from an encoded file, Skia decodes it again whenever its own cache has let it go,
  * which a frame's three layers at four times the size (some 50 MB each) do on every draw. One that isn't found is
  * null, and the card is drawn without it. Where the roots don't have a picture and there's a [remote] (the web app's
- * site), it's fetched and decoded in the background ([decodePicture]): null until it's ready, when [onArrival] is told,
+ * packs), it's fetched and decoded in the background ([decodePicture]): null until it's ready, when [arrivals] goes up,
  * so the card can be drawn again.
  */
 class AssetPack(roots: List<Root>, private val remote: Remote? = null, cacheBytes: Long = CACHE_BYTES) {
@@ -42,7 +44,7 @@ class AssetPack(roots: List<Root>, private val remote: Remote? = null, cacheByte
         fun picture(path: String): SkiaImage? = read(path)?.let(::rasterOf)
     }
 
-    /** Somewhere the pack's files are fetched from, taking a while: the web app's site. */
+    /** Somewhere the pack's files are fetched from, taking a while: the web app's packs. */
     fun interface Remote {
         /** Fetches the file at [path] in the background, and hands it to [arrived] (null when there's none). */
         fun fetch(path: String, arrived: (PictureFile?) -> Unit)
@@ -56,11 +58,10 @@ class AssetPack(roots: List<Root>, private val remote: Remote? = null, cacheByte
     // The pictures the remote is fetching, by their pack paths.
     private val fetching = concurrentSet<String>()
 
-    // How many pictures the remote has fetched.
-    private val arrivals = MutableStateFlow(0)
+    private val changes = MutableStateFlow(0)
 
-    /** Told whenever a picture the remote fetched arrives. */
-    var onArrival: () -> Unit = {}
+    /** Goes up whenever a picture the [remote] fetched arrives, and when the pack reads from somewhere else ([use]). */
+    val arrivals: StateFlow<Int> = changes.asStateFlow()
 
     @Volatile
     private var roots: List<Root> = roots
@@ -69,9 +70,9 @@ class AssetPack(roots: List<Root>, private val remote: Remote? = null, cacheByte
     private var libraryIndex: Map<String, String>? = null
 
     private val library: Map<String, String>
-        get() = libraryIndex ?: readLibrary().also { libraryIndex = it }
+        get() = libraryIndex ?: libraryOf(read(LIBRARY_INDEX)).also { libraryIndex = it }
 
-    private fun readLibrary(): Map<String, String> = read(LIBRARY_INDEX)?.decodeToString()?.lines().orEmpty()
+    private fun libraryOf(index: ByteArray?): Map<String, String> = index?.decodeToString()?.lines().orEmpty()
         .filter { it.isNotBlank() && !it.startsWith("#") }
         .mapNotNull { line -> line.split('\t').takeIf { it.size >= 2 }?.let { it[0] to it[1] } }
         .toMap()
@@ -81,6 +82,12 @@ class AssetPack(roots: List<Root>, private val remote: Remote? = null, cacheByte
         this.roots = roots
         libraryIndex = null
         cache.clear()
+        changes.update { it + 1 }
+    }
+
+    /** Reads the library's index, from the [remote] where only it has one. Before that, its pictures aren't known. */
+    suspend fun loadIndex() {
+        libraryIndex = libraryOf(load(LIBRARY_INDEX))
     }
 
     /** The file at [path] in the pack, from the first root that has it. */
@@ -119,12 +126,19 @@ class AssetPack(roots: List<Root>, private val remote: Remote? = null, cacheByte
 
     /** [image], waiting for the [remote] to fetch it if it has to. */
     suspend fun arrivedImage(src: String): SkiaImage? = image(src) ?: run {
-        arrivals.first { !isFetching(src) }
+        changes.first { !isFetching(src) }
         image(src)
     }
 
     /** Whether [src]'s picture is being fetched, so it isn't missing, just not here yet. */
     fun isFetching(src: String): Boolean = packPath(src)?.let { it in fetching } == true
+
+    /** Waits until no picture is being fetched, and says whether any was. */
+    suspend fun awaitFetches(): Boolean {
+        if (fetching.isEmpty()) return false
+        changes.first { fetching.isEmpty() }
+        return true
+    }
 
     // A picture the roots have, or else one the remote fetches once, in the background.
     private fun remoteImage(path: String, remote: Remote): SkiaImage? {
@@ -142,8 +156,7 @@ class AssetPack(roots: List<Root>, private val remote: Remote? = null, cacheByte
     private fun arrived(path: String, image: SkiaImage?) {
         cache.put(path, image)
         fetching.remove(path)
-        arrivals.update { it + 1 }
-        onArrival()
+        changes.update { it + 1 }
     }
 
     companion object {
