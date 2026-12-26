@@ -1,12 +1,12 @@
 package com.isycat.cardstudio.ptcg.model
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import toolkit.files.FilePath
 
 class CardCodecTest {
     private val espeon =
@@ -106,8 +106,8 @@ class CardCodecTest {
 
     @Test
     fun `pictures are kept by their whole path, and relative ones from older cards are made whole`() {
-        val dir = File("cards").absoluteFile
-        assertEquals(File(dir, "ch.png").path, CardCodec.pathFor(File(dir, "art/../ch.png")))
+        val dir = FilePath.of("/home/cards")
+        assertEquals(dir.resolve("ch.png").text, CardCodec.pathFor(dir.resolve("art/../ch.png")))
         val old =
             PtcgCard(
                 art = listOf(ArtLayer("ch.png"), ArtLayer("https://example.com/a.png"), ArtLayer("effect:sparkles")),
@@ -115,10 +115,10 @@ class CardCodecTest {
             )
         val whole = CardCodec.withWholePaths(old, dir)
         assertEquals(
-            listOf(File(dir, "ch.png").path, "https://example.com/a.png", "effect:sparkles"),
+            listOf(dir.resolve("ch.png").text, "https://example.com/a.png", "effect:sparkles"),
             whole.art.map { it.source },
         )
-        assertEquals(File(dir.parentFile, "lampent.png").path, whole.evolvesFromArt?.source)
+        assertEquals("/home/lampent.png", whole.evolvesFromArt?.source)
         assertEquals(whole, CardCodec.withWholePaths(whole, dir))
         // Another system's whole paths stay as they are.
         val windows = PtcgCard(art = listOf(ArtLayer("""C:\cards\ch.png"""), ArtLayer("/home/me/ch.png")))

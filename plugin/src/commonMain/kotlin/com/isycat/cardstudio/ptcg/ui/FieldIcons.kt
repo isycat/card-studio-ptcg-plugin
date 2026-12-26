@@ -27,6 +27,7 @@ import com.isycat.cardstudio.kit.text.MarkupToken
 import com.isycat.cardstudio.kit.ui.ControlIconSize
 import com.isycat.cardstudio.kit.ui.FieldIcon
 import com.isycat.cardstudio.kit.ui.TokenIcons
+import com.isycat.cardstudio.kit.text.inkOf
 import com.isycat.cardstudio.ptcg.editor.DesignLook
 import com.isycat.cardstudio.ptcg.model.CardSymbols
 import com.isycat.cardstudio.ptcg.model.EnergyType
@@ -74,7 +75,7 @@ class FieldIcons(private val types: Map<EnergyType, FieldIcon>) : TokenIcons {
             val typeface = Fonts.typeface(SYMBOL_FONT) ?: return null
             val font = Font(typeface, GLYPH_PX).apply { edging = FontEdging.ANTI_ALIAS }
             val line = TextLine.make(symbol.char.toString(), font)
-            val bounds = font.measureText(symbol.char.toString())
+            val bounds = font.inkOf(symbol.char.toString())
             if (bounds.width <= 0f) return null
             // As tall as the font's line, so marks sit in text as letters would; as wide as the mark's ink.
             val metrics = font.metrics

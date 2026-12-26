@@ -1,18 +1,18 @@
 package com.isycat.cardstudio.ptcg.render.layout
 
-import com.isycat.cardstudio.kit.io.BundledFiles
+import com.isycat.cardstudio.ptcg.model.PTCG_FILES
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class JsonPiecesTest {
     @Test
     fun `the card designs parsed in pieces are the same as parsed whole, in the same order`() {
-        val bytes = checkNotNull(BundledFiles.read("ptcg/designs/catalog.json"))
+        val bytes = checkNotNull(PTCG_FILES.read("ptcg/designs/catalog.json"))
         val pauses = assertSameAsWhole(bytes.decodeToString())
         assertTrue(pauses >= bytes.size / JsonPieces.PIECE, "$pauses pieces for ${bytes.size} bytes")
     }

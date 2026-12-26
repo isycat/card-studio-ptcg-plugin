@@ -1,10 +1,5 @@
 package com.isycat.cardstudio.ptcg.render
 
-import org.jetbrains.skia.ColorAlphaType
-import org.jetbrains.skia.ColorType
-import org.jetbrains.skia.EncodedImageFormat
-import org.jetbrains.skia.Image
-import org.jetbrains.skia.ImageInfo
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.random.Random
@@ -14,6 +9,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.ColorType
+import org.jetbrains.skia.EncodedImageFormat
+import org.jetbrains.skia.Image
+import org.jetbrains.skia.ImageInfo
+import toolkit.files.FilePath
 
 class AssetPackTest {
     private val dir = createTempDirectory("pack").toFile()
@@ -32,7 +33,7 @@ class AssetPackTest {
         hq.put("a/both.png", "png")
         hq.put("a/both.webp", "webp")
         dir.put("secret.png", "secret")
-        val root = AssetPack.folder(hq)
+        val root = AssetPack.folder(FilePath.of(hq.path))
         assertEquals("webp", root.read("a/frame.png")?.decodeToString())
         assertEquals("png", root.read("a/both.png")?.decodeToString())
         assertNull(root.read("a/missing.png"))
@@ -41,8 +42,8 @@ class AssetPackTest {
 
     @Test
     fun `a pack can be pointed at other folders`() {
-        val one = File(dir, "one").apply { put("x.png", "one") }
-        val two = File(dir, "two").apply { put("x.png", "two") }
+        val one = FilePath.of(File(dir, "one").apply { put("x.png", "one") }.path)
+        val two = FilePath.of(File(dir, "two").apply { put("x.png", "two") }.path)
         val pack = AssetPack.of(one)
         assertEquals("one", pack.read("x.png")?.decodeToString())
         pack.use(AssetPack.roots(listOf(two, one)))

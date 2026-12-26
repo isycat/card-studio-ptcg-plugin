@@ -24,9 +24,11 @@ kotlin {
             implementation("com.charleskorn.kaml:kaml:0.104.0")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0")
         }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
         jvmTest.dependencies {
             runtimeOnly(SKIKO_RUNTIME)
-            implementation(kotlin("test"))
         }
         // The example cards the importers are tested with are drawn here too.
         jvmTest.get().resources.srcDir("../model/src/jvmTest/resources")

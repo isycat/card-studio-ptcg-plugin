@@ -1,11 +1,5 @@
 package com.isycat.cardstudio.ptcg.render
 
-import com.isycat.cardstudio.kit.io.LocalFile
-import com.isycat.cardstudio.kit.io.canonicalPath
-import com.isycat.cardstudio.kit.io.isAbsolutePath
-import com.isycat.cardstudio.kit.io.isFile
-import com.isycat.cardstudio.kit.io.localFile
-import com.isycat.cardstudio.kit.io.readBytes
 import com.isycat.cardstudio.kit.pictures.PictureCache
 import com.isycat.cardstudio.kit.pictures.PictureFile
 import com.isycat.cardstudio.kit.pictures.decodePicture
@@ -110,21 +104,17 @@ class AssetPack(roots: List<Root>, private val remote: Remote? = null, cacheByte
         else -> null
     }
 
-    /** Pictures for one card, with its own pictures read relative to [cardDir]. */
-    fun images(cardDir: LocalFile? = null): ImageSource = object : ImageSource {
-        override fun image(src: String): SkiaImage? = image(src, cardDir)
+    /** The pack's pictures alone, for a card with none of its own. */
+    fun images(): ImageSource = object : ImageSource {
+        override fun image(src: String): SkiaImage? = this@AssetPack.image(src)
 
         override fun pending(src: String): Boolean = isFetching(src)
     }
 
-    /** The picture [src] names, or null when nothing has it (yet, while the [remote] fetches it). */
-    fun image(src: String, cardDir: LocalFile? = null): SkiaImage? {
-        val pack = packPath(src)
-        val key = pack ?: localKey(src, cardDir) ?: src
-        if (pack != null && remote != null) return remoteImage(pack, remote)
-        return cache.getOrPut(key) {
-            if (pack != null) picture(pack) else localFile(src, cardDir)?.takeIf { it.isFile }?.readBytes()?.let(::rasterOf)
-        }
+    /** The pack's picture that [src] names, or null when it names none (yet, while the [remote] fetches it). */
+    fun image(src: String): SkiaImage? {
+        val path = packPath(src) ?: return null
+        return if (remote != null) remoteImage(path, remote) else cache.getOrPut(path) { picture(path) }
     }
 
     /** [image], waiting for the [remote] to fetch it if it has to. */
@@ -154,23 +144,6 @@ class AssetPack(roots: List<Root>, private val remote: Remote? = null, cacheByte
         fetching.remove(path)
         arrivals.update { it + 1 }
         onArrival()
-    }
-
-    /** Forgets [src] (a card's own picture that changed on disk), so it's read again. */
-    fun forget(src: String, cardDir: LocalFile? = null) {
-        cache.remove(packPath(src) ?: localKey(src, cardDir) ?: src)
-    }
-
-    // A card's own picture is kept by its file's canonical path, when the system takes [src] as a file name at all.
-    private fun localKey(src: String, cardDir: LocalFile?): String? = localFile(src, cardDir)?.let(::canonicalPath)
-
-    private fun localFile(src: String, cardDir: LocalFile?): LocalFile? {
-        // An era mark the library doesn't list isn't a card's own picture either, nor is a Pokémon's official artwork
-        // (`pokemon:…`, which the editor fetches), and `library:…` or `pokemon:…` isn't a file name Windows accepts:
-        // asking for its canonical path throws.
-        val named = listOf(CardViewer.LIBRARY, CardViewer.PACK, Effects.PREFIX, Pokedex.PREFIX)
-        if (src.contains("://") || named.any { src.startsWith(it) }) return null
-        return if (isAbsolutePath(src) || cardDir == null) localFile(src) else localFile(cardDir, src)
     }
 
     companion object {

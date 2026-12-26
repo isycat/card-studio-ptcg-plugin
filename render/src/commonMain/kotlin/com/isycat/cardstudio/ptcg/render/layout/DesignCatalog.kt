@@ -1,18 +1,18 @@
 package com.isycat.cardstudio.ptcg.render.layout
 
-import com.isycat.cardstudio.kit.io.BundledFiles
 import com.isycat.cardstudio.ptcg.model.CardKind
 import com.isycat.cardstudio.ptcg.model.Design
 import com.isycat.cardstudio.ptcg.model.EraDefaults
+import com.isycat.cardstudio.ptcg.model.PTCG_FILES
 import com.isycat.cardstudio.ptcg.model.PtcgCard
 import com.isycat.cardstudio.ptcg.model.Slugs
+import kotlin.concurrent.Volatile
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlin.concurrent.Volatile
 
 /**
  * The design catalogue (`ptcg/designs/catalog.json`, converted by `tools/designs/convert.py`) and the
@@ -359,9 +359,9 @@ class DesignCatalog(private val root: JsonObject, designRows: List<List<String>>
 
         /** Parses the [bundled] catalogue in pieces, with a [pause] before each, so its first use has none of it to do. */
         suspend fun load(pause: suspend () -> Unit) {
-            tree = JsonPieces.parse(BundledFiles.read(CATALOG)!!, pause)
+            tree = JsonPieces.parse(PTCG_FILES.read(CATALOG)!!, pause)
             pause()
-            designs = BundledFiles.read(DESIGNS)!!.decodeToString().lines().chunked(LINES_AT_ONCE).flatMap {
+            designs = PTCG_FILES.read(DESIGNS)!!.decodeToString().lines().chunked(LINES_AT_ONCE).flatMap {
                 pause()
                 rows(it)
             }
@@ -371,11 +371,11 @@ class DesignCatalog(private val root: JsonObject, designRows: List<List<String>>
 
         /** The catalogue bundled under `ptcg/designs/`. */
         val bundled: DesignCatalog by lazy {
-            val rows = designs ?: rows(BundledFiles.read(DESIGNS)!!.decodeToString().lines())
+            val rows = designs ?: rows(PTCG_FILES.read(DESIGNS)!!.decodeToString().lines())
             val fixes =
-                BundledFiles.read("ptcg/fixes.json")?.let { Json.parseToJsonElement(it.decodeToString()).jsonObject }
+                PTCG_FILES.read("ptcg/fixes.json")?.let { Json.parseToJsonElement(it.decodeToString()).jsonObject }
             DesignCatalog(
-                tree ?: Json.parseToJsonElement(BundledFiles.read(CATALOG)!!.decodeToString()).jsonObject,
+                tree ?: Json.parseToJsonElement(PTCG_FILES.read(CATALOG)!!.decodeToString()).jsonObject,
                 rows,
                 fixes ?: Styles.EMPTY_OBJECT,
             )

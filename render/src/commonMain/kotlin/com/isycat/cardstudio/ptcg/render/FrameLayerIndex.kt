@@ -1,6 +1,6 @@
 package com.isycat.cardstudio.ptcg.render
 
-import com.isycat.cardstudio.kit.io.BundledFiles
+import com.isycat.cardstudio.ptcg.model.PTCG_FILES
 import kotlin.concurrent.Volatile
 
 /**
@@ -29,7 +29,7 @@ object FrameLayerIndex {
 
     /** Reads the index a piece at a time, with a [pause] before each, so the first [of] doesn't. */
     suspend fun load(pause: suspend () -> Unit) {
-        loaded = parse(BundledFiles.read(INDEX) ?: return, pause)
+        loaded = parse(PTCG_FILES.read(INDEX) ?: return, pause)
     }
 
     internal suspend fun parse(bytes: ByteArray, pause: suspend () -> Unit): Map<String, Layers> {
@@ -46,7 +46,7 @@ object FrameLayerIndex {
         return found
     }
 
-    private val rows: Map<String, Layers> by lazy { loaded ?: parse(BundledFiles.read(INDEX)?.decodeToString().orEmpty()) }
+    private val rows: Map<String, Layers> by lazy { loaded ?: parse(PTCG_FILES.read(INDEX)?.decodeToString().orEmpty()) }
 
     internal fun parse(text: String): Map<String, Layers> = text.lines()
         .filterNot { it.startsWith("#") || it.isBlank() }

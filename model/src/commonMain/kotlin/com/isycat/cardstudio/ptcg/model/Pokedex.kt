@@ -1,6 +1,5 @@
 package com.isycat.cardstudio.ptcg.model
 
-import com.isycat.cardstudio.kit.io.BundledFiles
 
 /**
  * Every Pokémon, with its regional and other lasting forms (`ptcg/pokedex.tsv`, built by tools/pokedex/pokedex.py from
@@ -54,7 +53,7 @@ object Pokedex {
         .split(NOT_LETTERS).filter { it.isNotEmpty() }
 
     private fun load(): List<Entry> {
-        val text = BundledFiles.read("ptcg/pokedex.tsv")?.decodeToString()
+        val text = PTCG_FILES.read("ptcg/pokedex.tsv")?.decodeToString()
         return text.orEmpty().lines().filter { it.isNotBlank() && !it.startsWith("#") }.mapNotNull { line ->
             val c = line.split('\t')
             val artwork = c.getOrNull(1)?.toIntOrNull()
