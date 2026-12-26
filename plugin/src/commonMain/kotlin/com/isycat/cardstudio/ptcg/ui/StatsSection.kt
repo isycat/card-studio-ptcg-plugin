@@ -85,7 +85,9 @@ internal fun AmountRow(label: String, part: String, typed: String, placeholder: 
 @Composable
 internal fun RetreatField(count: Int, type: EnergyType, icons: FieldIcons, modifier: Modifier = Modifier, onChange: (Int) -> Unit) {
     Row(
-        modifier.height(ControlHeight).background(Ditto.colors.well, RoundedCornerShape(Ditto.sizes.fieldRadius)).padding(horizontal = 2.dp),
+        modifier.height(
+            ControlHeight,
+        ).background(Ditto.colors.well, RoundedCornerShape(Ditto.sizes.fieldRadius)).padding(horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SmallIconButton("One less", DittoIcons.Remove, enabled = count > 0) { onChange(count - 1) }

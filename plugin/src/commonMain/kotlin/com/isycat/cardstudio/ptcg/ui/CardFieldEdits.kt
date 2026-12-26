@@ -60,11 +60,8 @@ private val MOVE_FIELDS = setOf("name", "cost", "damage", "text")
  * What each of a card's fields offers when it's clicked where it's printed: the card as it stands, drawn the way the
  * design draws it, so the controls over the card are the very ones its row in the panel beside would show.
  */
-internal class CardFieldEdits(
-    private val session: EditorSession,
-    private val look: DesignLook,
-    private val icons: FieldIcons,
-) : OnCardFields {
+internal class CardFieldEdits(private val session: EditorSession, private val look: DesignLook, private val icons: FieldIcons) :
+    OnCardFields {
     private val card: PtcgCard get() = session.editor.card
 
     override fun edits(field: String): Boolean = editsOnCard(card, field)
@@ -170,7 +167,9 @@ internal class CardFieldEdits(
                 }
             "number" ->
                 panel("Card number", 260.dp) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { NumberFields(card.info, onClose) { _, change -> session.info(change) } }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        NumberFields(card.info, onClose) { _, change -> session.info(change) }
+                    }
                 }
             "rarity" -> rarityMenu(session, card)
             "flavor" ->

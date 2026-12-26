@@ -25,8 +25,7 @@ class CardPixelsTest {
         assertEquals(PIXELS, CARDS.mapValues { (_, card) -> hash(CardExport.draw(sceneOf(CardCodec.decode(card)), LONG_SIDE)) })
     }
 
-    private fun sceneOf(card: PtcgCard): CardScene =
-        CardScene.of(card, CardViewer(Pictures(TestFrames.pack(card))))
+    private fun sceneOf(card: PtcgCard): CardScene = CardScene.of(card, CardViewer(Pictures(TestFrames.pack(card))))
 
     private inner class Pictures(private val pack: AssetPack) : ImageSource {
         override fun image(src: String): Image? = if (src == "art.png") picture else pack.image(src)
@@ -98,7 +97,7 @@ class CardPixelsTest {
                   y: -0.05
                   scale: 0.8
                   rotation: 12.0
-                """.trimIndent(),
+            """.trimIndent(),
             "full art, recoloured" to """
                 version: 4
                 design:
@@ -128,7 +127,7 @@ class CardPixelsTest {
                 misc:
                   frameHue: 100.0
                   frameSaturation: 1.5
-                """.trimIndent(),
+            """.trimIndent(),
         )
     }
 }

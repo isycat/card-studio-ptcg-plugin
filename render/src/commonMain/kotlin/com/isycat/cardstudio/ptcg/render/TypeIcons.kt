@@ -3,7 +3,6 @@ package com.isycat.cardstudio.ptcg.render
 import com.isycat.cardstudio.ptcg.model.PTCG_FILES
 import com.isycat.cardstudio.ptcg.render.konva.Fonts
 import com.isycat.cardstudio.ptcg.render.konva.gradient
-import kotlin.math.hypot
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.double
@@ -20,6 +19,7 @@ import org.jetbrains.skia.Paint
 import org.jetbrains.skia.Point
 import org.jetbrains.skia.Shader
 import org.jetbrains.skia.Surface
+import kotlin.math.hypot
 
 /**
  * Our own drawings of the designs' type icons (`ptcg/icons.json`), sharp at any size where the original pictures are

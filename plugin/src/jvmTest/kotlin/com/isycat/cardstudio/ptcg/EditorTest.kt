@@ -2,7 +2,9 @@ package com.isycat.cardstudio.ptcg
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
@@ -108,7 +110,9 @@ class EditorTest {
         val off = TestCards.fullArt.copy(info = TestCards.fullArt.info.copy(hideCopyright = true))
         off.inEditor { session ->
             clickOnCard("copyright")
-            onAllNodesWithContentDescription("Print the copyright line").onLast().performClick()
+            // The panel has the same button, scrolled out of sight here.
+            val shown = SemanticsMatcher("is in sight") { !it.boundsInRoot.isEmpty }
+            onNode(hasContentDescription("Print the copyright line") and shown).performClick()
             waitForIdle()
             assertFalse(session.editor.card.info.hideCopyright)
         }
@@ -225,10 +229,7 @@ class EditorTest {
         waitForIdle()
     }
 
-    private fun EditorWindow<*, *>.opensEach(
-        session: EditorSession,
-        vararg fields: String,
-    ) = fields.forEach {
+    private fun EditorWindow<*, *>.opensEach(session: EditorSession, vararg fields: String) = fields.forEach {
         clickOnCard(it)
         assertEquals(it, session.editor.onCard.field, "the field a click on $it opened")
         session.editor.onCard.close()

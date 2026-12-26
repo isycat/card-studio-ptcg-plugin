@@ -1,10 +1,10 @@
 package com.isycat.cardstudio.ptcg.render
 
 import com.isycat.cardstudio.ptcg.model.PTCG_FILES
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
 
 class FrameLayerIndexTest {
     @Test

@@ -1,6 +1,5 @@
 package com.isycat.cardstudio.ptcg.model
 
-
 /**
  * Every Pokémon, with its regional and other lasting forms (`ptcg/pokedex.tsv`, built by tools/pokedex/pokedex.py from
  * PokeAPI's data), for the evolves-from picture: real cards show the official artwork of the Pokémon they evolve from,

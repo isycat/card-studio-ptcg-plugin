@@ -143,8 +143,10 @@ internal fun EvolvesFromPictureGroup(session: EditorSession, card: PtcgCard) {
         )
         if (own != null) OwnPictureButtons(session, own, ::choose) else SmallTextButton("Use your own…", onClick = ::choose)
     }
-    if (own != null) OwnPicturePlace(own) { property, change ->
-        editor.edit(key = "evolves-from-art:$property") { c -> c.copy(evolvesFromArt = c.evolvesFromArt?.let(change)) }
+    if (own != null) {
+        OwnPicturePlace(own) { property, change ->
+            editor.edit(key = "evolves-from-art:$property") { c -> c.copy(evolvesFromArt = c.evolvesFromArt?.let(change)) }
+        }
     }
 }
 
@@ -161,12 +163,11 @@ private fun OwnPictureButtons(session: EditorSession, own: ArtLayer, choose: () 
         if (open) {
             Menu({ open = false }) {
                 pictureFileMenu(
+                    actions,
                     session.art.fileOf(own.source),
                     session.art.canReload(own.source),
                     { actions.reloadPicture(own.source) },
                     choose,
-                    actions.reveal,
-                    actions::copyPath,
                 )
             }
         }

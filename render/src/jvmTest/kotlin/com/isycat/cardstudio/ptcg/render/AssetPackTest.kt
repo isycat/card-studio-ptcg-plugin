@@ -1,5 +1,11 @@
 package com.isycat.cardstudio.ptcg.render
 
+import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.ColorType
+import org.jetbrains.skia.EncodedImageFormat
+import org.jetbrains.skia.Image
+import org.jetbrains.skia.ImageInfo
+import toolkit.files.FilePath
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.random.Random
@@ -9,12 +15,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
-import org.jetbrains.skia.ColorAlphaType
-import org.jetbrains.skia.ColorType
-import org.jetbrains.skia.EncodedImageFormat
-import org.jetbrains.skia.Image
-import org.jetbrains.skia.ImageInfo
-import toolkit.files.FilePath
 
 class AssetPackTest {
     private val dir = createTempDirectory("pack").toFile()

@@ -57,13 +57,13 @@ import com.isycat.compose.ditto.SearchField
 import com.isycat.compose.ditto.Text
 import com.isycat.compose.ditto.Tooltip
 import com.isycat.compose.ditto.pressable
-import kotlin.math.roundToInt
 import kotlinx.coroutines.withContext
 import org.jetbrains.skia.FilterMipmap
 import org.jetbrains.skia.FilterMode
 import org.jetbrains.skia.MipmapMode
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Surface
+import kotlin.math.roundToInt
 import org.jetbrains.skia.Image as SkiaImage
 
 /**
@@ -118,7 +118,12 @@ private fun EffectTile(pack: AssetPack, effect: Effects.Effect, lit: Boolean, on
     val credit = effect.author.takeIf { it.isNotBlank() }?.let { ", by $it" }.orEmpty()
     Tooltip("${effect.name}$credit") {
         Column(
-            Modifier.pressable(TILE, source = interaction, ground = if (lit) Ditto.colors.primaryContainer else Color.Transparent, onClick = onClick)
+            Modifier.pressable(
+                TILE,
+                source = interaction,
+                ground = if (lit) Ditto.colors.primaryContainer else Color.Transparent,
+                onClick = onClick,
+            )
                 .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
             Arrangement.spacedBy(4.dp),
             Alignment.CenterHorizontally,
@@ -126,7 +131,13 @@ private fun EffectTile(pack: AssetPack, effect: Effects.Effect, lit: Boolean, on
             Box(Modifier.fillMaxWidth().aspectRatio(CARD_ASPECT).clip(PICTURE), Alignment.Center) {
                 Chequers()
                 val thumb = effectThumbnail(pack, effect)
-                if (thumb != null) Image(thumb, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) else Icon(DittoIcons.Image, null, size = 24.dp)
+                if (thumb !=
+                    null
+                ) {
+                    Image(thumb, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                } else {
+                    Icon(DittoIcons.Image, null, size = 24.dp)
+                }
             }
             Text(effect.name, color = if (lit) Ditto.colors.onPrimaryContainer else Ditto.colors.onSurface)
         }

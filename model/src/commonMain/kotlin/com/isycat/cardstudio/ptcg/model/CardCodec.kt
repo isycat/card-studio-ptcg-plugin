@@ -110,8 +110,7 @@ object CardCodec :
 
     /** [card] with every picture path that's relative to [folder] (as cards saved before kept them) made whole. */
     override fun withWholePaths(card: PtcgCard, folder: FilePath): PtcgCard {
-        fun ArtLayer.whole() =
-            copy(source = wholePath(source, folder))
+        fun ArtLayer.whole() = copy(source = wholePath(source, folder))
         return card.copy(art = card.art.map { it.whole() }, evolvesFromArt = card.evolvesFromArt?.whole())
     }
 

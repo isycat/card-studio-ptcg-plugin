@@ -10,5 +10,4 @@ private val PLAIN: Map<Char, Char> = LETTERS.split(' ').flatMap { group -> group
 private val MARKS = Regex("\\p{M}+")
 
 /** [text] without the accents on its letters, whether they're part of the letter or marks after it. */
-internal fun withoutAccents(text: String): String =
-    buildString(text.length) { text.forEach { append(PLAIN[it] ?: it) } }.replace(MARKS, "")
+internal fun withoutAccents(text: String): String = buildString(text.length) { text.forEach { append(PLAIN[it] ?: it) } }.replace(MARKS, "")

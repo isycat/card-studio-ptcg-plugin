@@ -22,7 +22,8 @@ internal object TestFrames {
     /** Writes the layers of [design]'s frame into [folder], where a pack looks for them. */
     fun write(design: Design, folder: File) {
         val catalog = DesignCatalog.bundled
-        val layers = checkNotNull(FrameLayerIndex.of(catalog.templateUrl(catalog.ids(PtcgCard(design = design))))) { "No layers for $design" }
+        val layers =
+            checkNotNull(FrameLayerIndex.of(catalog.templateUrl(catalog.ids(PtcgCard(design = design))))) { "No layers for $design" }
         val card = RoundRectangle2D.Double(0.0, 0.0, W.toDouble(), H.toDouble(), 60.0, 60.0)
         val face = RoundRectangle2D.Double(BAND, BAND, W - 2 * BAND, H - 2 * BAND, 36.0, 36.0)
         layers.strip?.let { save(folder, it, Color(0xF0C828)) { fill(Area(card).apply { subtract(Area(face)) }) } }

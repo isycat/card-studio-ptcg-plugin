@@ -43,7 +43,10 @@ fun CardEditorScreen(session: EditorSession, modifier: Modifier = Modifier) {
 
 private fun leftPanels(session: EditorSession, card: PtcgCard, icons: FieldIcons, pictures: ArtPanels): List<PanelSpec> =
     listOf(PanelSpec(Sections.DESIGN, "Design") { DesignSection(session, card, icons) }) + pictures.of(card) + listOfNotNull(
-        PanelSpec(Sections.VARIATION, "Variation") { VariationRow(session, card, icons) }.takeIf { variations(session.choices, card).size > 1 },
+        PanelSpec(Sections.VARIATION, "Variation") { VariationRow(session, card, icons) }.takeIf {
+            variations(session.choices, card).size >
+                1
+        },
     )
 
 private fun rightPanels(session: EditorSession, card: PtcgCard, look: DesignLook, icons: FieldIcons): List<PanelSpec> {
@@ -51,7 +54,9 @@ private fun rightPanels(session: EditorSession, card: PtcgCard, look: DesignLook
     return listOfNotNull(
         PanelSpec(Sections.CARD, "Card") { CardSection(session, card, look, icons) },
         PanelSpec(Sections.MOVES, moves) { MovesSection(session, card, icons) }.takeIf { look.moves || card.moves.isNotEmpty() },
-        PanelSpec(Sections.EFFECT, "Effect") { EffectSection(session, card, look, icons) }.takeIf { look.effect || card.effect.isNotEmpty() },
+        PanelSpec(Sections.EFFECT, "Effect") {
+            EffectSection(session, card, look, icons)
+        }.takeIf { look.effect || card.effect.isNotEmpty() },
         PanelSpec(Sections.STATS, "Weakness and retreat") { StatsSection(session, card, look, icons) }.takeIf { hasStats(card, look) },
         PanelSpec(Sections.INFO, "Small print") { InfoSection(session, card, look, icons) },
         PanelSpec(Sections.MISC, "Misc") { MiscSection(session, card, look, icons) },

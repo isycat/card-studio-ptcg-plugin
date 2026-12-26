@@ -27,7 +27,6 @@ import com.isycat.cardstudio.ptcg.render.konva.Group
 import com.isycat.cardstudio.ptcg.render.konva.ImageNode
 import com.isycat.cardstudio.ptcg.render.konva.RectNode
 import com.isycat.cardstudio.ptcg.render.konva.Text
-import kotlin.math.max
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -39,6 +38,7 @@ import org.jetbrains.skia.Path
 import org.jetbrains.skia.PathBuilder
 import org.jetbrains.skia.PathDirection
 import org.jetbrains.skia.RRect
+import kotlin.math.max
 
 /**
  * The card viewer: a card's frame, pictures and parts, built from its design's styles and the card's

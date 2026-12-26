@@ -2,12 +2,12 @@ package com.isycat.cardstudio.ptcg
 
 import com.isycat.cardstudio.kit.editor.CardPrefs
 import com.isycat.cardstudio.kit.editor.CardStart
+import com.isycat.cardstudio.kit.editor.FramesFolder
 import com.isycat.cardstudio.kit.testing.EditorWindow
 import com.isycat.cardstudio.kit.testing.TestProgram
 import com.isycat.cardstudio.kit.testing.editorWindow
 import com.isycat.cardstudio.ptcg.editor.BuiltScene
 import com.isycat.cardstudio.ptcg.editor.DesignLook
-import com.isycat.cardstudio.kit.editor.FramesFolder
 import com.isycat.cardstudio.ptcg.model.ArtLayer
 import com.isycat.cardstudio.ptcg.model.CardInfo
 import com.isycat.cardstudio.ptcg.model.CardKind

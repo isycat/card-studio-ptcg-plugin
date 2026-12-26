@@ -48,7 +48,9 @@ internal fun InfoSection(session: EditorSession, card: PtcgCard, look: DesignLoo
         }
     }
     if (look.number || info.number.isNotEmpty() || info.total.isNotEmpty()) {
-        SettingRow("Number") { NumberFields(info, edit = ::info, modifier = Modifier.partField("number"), totalModifier = Modifier.selectsPart("number")) }
+        SettingRow("Number") {
+            NumberFields(info, edit = ::info, modifier = Modifier.partField("number"), totalModifier = Modifier.selectsPart("number"))
+        }
     }
     if (look.flavor || card.flavor.isNotEmpty()) {
         LabelledText("Flavour", "flavor", card.flavor, look.flavor, icons, singleLine = false, symbols = false) { v ->

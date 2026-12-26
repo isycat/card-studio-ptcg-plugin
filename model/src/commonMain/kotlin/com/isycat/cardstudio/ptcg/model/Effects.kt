@@ -1,6 +1,5 @@
 package com.isycat.cardstudio.ptcg.model
 
-
 /**
  * The generic overlays a card can wear: library effects, borders, foils and FX (`ptcg/effects.tsv`, built by
  * tools/effects/catalog.py). A card puts one on as a picture whose source is

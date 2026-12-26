@@ -6,13 +6,13 @@ import com.isycat.cardstudio.ptcg.model.EraDefaults
 import com.isycat.cardstudio.ptcg.model.PTCG_FILES
 import com.isycat.cardstudio.ptcg.model.PtcgCard
 import com.isycat.cardstudio.ptcg.model.Slugs
-import kotlin.concurrent.Volatile
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlin.concurrent.Volatile
 
 /**
  * The design catalogue (`ptcg/designs/catalog.json`, converted by `tools/designs/convert.py`) and the

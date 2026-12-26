@@ -23,10 +23,10 @@ import com.isycat.cardstudio.kit.platform.getOrPut
 import com.isycat.cardstudio.kit.platform.ioDispatcher
 import com.isycat.cardstudio.kit.platform.set
 import com.isycat.cardstudio.kit.text.MarkupToken
+import com.isycat.cardstudio.kit.text.inkOf
 import com.isycat.cardstudio.kit.ui.ControlIconSize
 import com.isycat.cardstudio.kit.ui.FieldIcon
 import com.isycat.cardstudio.kit.ui.TokenIcons
-import com.isycat.cardstudio.kit.text.inkOf
 import com.isycat.cardstudio.ptcg.editor.DesignLook
 import com.isycat.cardstudio.ptcg.model.CardSymbols
 import com.isycat.cardstudio.ptcg.model.EnergyType

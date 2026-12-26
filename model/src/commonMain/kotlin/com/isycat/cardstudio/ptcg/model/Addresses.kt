@@ -33,11 +33,8 @@ private fun decoded(text: String): String? {
     var at = 0
     while (at < bytes.size) {
         if (bytes[at] == '%'.code.toByte()) {
-            if (at + 2 >= bytes.size) return null
-            val high = bytes[at + 1].toInt().toChar().digitToIntOrNull(HEX) ?: return null
-            val low = bytes[at + 2].toInt().toChar().digitToIntOrNull(HEX) ?: return null
-            out[size++] = (high * HEX + low).toByte()
-            at += 3
+            out[size++] = hexByte(bytes, at + 1) ?: return null
+            at += ESCAPE
         } else {
             out[size++] = bytes[at++]
         }
@@ -45,4 +42,14 @@ private fun decoded(text: String): String? {
     return out.decodeToString(endIndex = size)
 }
 
+/** The byte the two hex digits at [at] in [text] write, or null when they aren't there. */
+private fun hexByte(text: ByteArray, at: Int): Byte? {
+    val high = text.getOrNull(at)?.toInt()?.toChar()?.digitToIntOrNull(HEX) ?: return null
+    val low = text.getOrNull(at + 1)?.toInt()?.toChar()?.digitToIntOrNull(HEX) ?: return null
+    return (high * HEX + low).toByte()
+}
+
 private const val HEX = 16
+
+/** How many characters an escaped byte is: % and its two digits. */
+private const val ESCAPE = 3
