@@ -3,8 +3,9 @@ package com.isycat.cardstudio.ptcg.render.konva
 import com.isycat.cardstudio.kit.io.BundledFiles
 import com.isycat.cardstudio.kit.platform.ConcurrentMap
 import com.isycat.cardstudio.kit.platform.getOrPut
+import com.isycat.cardstudio.kit.platform.systemTypeface
 import com.isycat.cardstudio.ptcg.render.RecentlyUsed
-import com.isycat.cardstudio.ptcg.render.fallbackTypeface
+import kotlin.math.roundToInt
 import org.jetbrains.skia.Data
 import org.jetbrains.skia.Font
 import org.jetbrains.skia.FontEdging
@@ -12,7 +13,6 @@ import org.jetbrains.skia.FontHinting
 import org.jetbrains.skia.FontMgr
 import org.jetbrains.skia.TextLine
 import org.jetbrains.skia.Typeface
-import kotlin.math.roundToInt
 
 /**
  * The card fonts, by the family names the designs use (`GillSansStdRegularBold`), bundled under `ptcg/fonts/`. A family
@@ -63,7 +63,7 @@ object Fonts {
     }.typeface
 
     /** The system's Arial, or what stands in for it, for families there's no font for. */
-    val fallback: Typeface by lazy { fallbackTypeface() }
+    val fallback: Typeface by lazy { systemTypeface("Arial", "Liberation Sans", "Helvetica", "DejaVu Sans") }
 
     /** The first family in a CSS family list that there's a font for. */
     fun resolve(familyList: String): Typeface = family(familyList)?.let(::typeface) ?: fallback

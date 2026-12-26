@@ -49,7 +49,7 @@ object Pokedex {
     /** [text] lower case, without accents, spaces or punctuation: what names are compared by. */
     private fun key(text: String): String = words(text).joinToString("")
 
-    private fun words(text: String): List<String> = decomposed(text).replace(MARKS, "").lowercase()
+    private fun words(text: String): List<String> = withoutAccents(text).lowercase()
         .replace("♀", " f").replace("♂", " m")
         .split(NOT_LETTERS).filter { it.isNotEmpty() }
 
@@ -64,6 +64,5 @@ object Pokedex {
     }
 
     private const val COLUMNS = 4
-    private val MARKS = Regex("\\p{M}+")
     private val NOT_LETTERS = Regex("[^\\p{L}\\p{N}]+")
 }
