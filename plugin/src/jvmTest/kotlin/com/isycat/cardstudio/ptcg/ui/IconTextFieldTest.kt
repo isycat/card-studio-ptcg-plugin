@@ -1,6 +1,5 @@
 package com.isycat.cardstudio.ptcg.ui
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,6 +16,7 @@ import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.text.TextRange
+import toolkit.ui.EditorTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -26,7 +26,7 @@ class IconTextFieldTest {
     fun `typing a token and moving the caret through it keeps the field whole`() = runSkikoComposeUiTest {
         var text by mutableStateOf("Shadow ")
         setContent {
-            MaterialTheme {
+            EditorTheme {
                 val current = remember { mutableStateOf(text) }
                 IconTextField(text, {
                     text = it

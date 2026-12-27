@@ -1,6 +1,6 @@
 package com.isycat.cardstudio.ptcg.render.konva
 
-import com.isycat.cardstudio.ptcg.render.toRadians
+import com.isycat.cardstudio.kit.platform.toRadians
 import org.jetbrains.skia.BlendMode
 import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.ClipMode

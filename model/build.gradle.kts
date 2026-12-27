@@ -1,8 +1,9 @@
 import com.isycat.cardstudio.gradle.CARD_STUDIO
+import com.isycat.cardstudio.gradle.cardTargets
 
 // The card: its model, the .ptcgcard file, the inline icon markup, the typed weakness/resistance/damage values, and
-// importers for cards other card makers saved. No Compose, so it's quick to test. Built for the desktop (jvm) and the
-// browser (wasmJs).
+// importers for cards other card makers saved. No Compose, so it's quick to test. Built for Windows, Linux, macOS
+// and the browser.
 plugins {
     kotlin("multiplatform")
     kotlin("plugin.serialization")
@@ -13,22 +14,9 @@ plugins {
 
 group = "com.isycat.cardstudio.ptcg"
 
-kotlin {
-    jvmToolchain(21)
-    compilerOptions {
-        freeCompilerArgs.add("-Xexpect-actual-classes")
-    }
-    jvm()
-    // The browser target only in the web app's build, which includes this one, or with -Pbrowser, to publish it (cardSTUDIO's README).
-    if (gradle.parent != null || hasProperty("browser")) {
-        @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
-        wasmJs {
-            browser {
-                testTask { enabled = false }
-            }
-        }
-    }
+cardTargets()
 
+kotlin {
     sourceSets {
         commonMain.dependencies {
             // The icon markup and files the card plugins share: cardSTUDIO's module, bundled into the plugin like layered-export.

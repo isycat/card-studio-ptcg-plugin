@@ -3,7 +3,6 @@ package com.isycat.cardstudio.ptcg.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -14,6 +13,7 @@ import com.isycat.cardstudio.kit.ui.PickOption
 import com.isycat.cardstudio.ptcg.model.EraDefaults
 import com.isycat.cardstudio.ptcg.model.RaritySymbols
 import com.isycat.cardstudio.ptcg.plugin.EditorSession
+import com.isycat.compose.ditto.Ditto
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -49,7 +49,7 @@ internal fun markIcon(session: EditorSession, value: String): @Composable () -> 
 // The plain marks' shapes, as the designs draw them: a circle, a diamond, a star.
 @Composable
 private fun MarkShape(shape: String) {
-    val colour = MaterialTheme.colorScheme.onSurface
+    val colour = Ditto.colors.onSurface
     Canvas(Modifier.size(SHAPE)) {
         val r = size.minDimension / 2
         val c = Offset(size.width / 2, size.height / 2)

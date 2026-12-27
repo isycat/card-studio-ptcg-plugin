@@ -1,29 +1,16 @@
 package com.isycat.cardstudio.ptcg.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.isycat.cardstudio.kit.ui.ChangedDot
+import com.isycat.cardstudio.kit.ui.AddButton
 import com.isycat.cardstudio.kit.ui.ColorField
 import com.isycat.cardstudio.kit.ui.ControlIconSize
 import com.isycat.cardstudio.kit.ui.GroupTitle
 import com.isycat.cardstudio.kit.ui.Hint
-import com.isycat.cardstudio.kit.ui.LocalLabelWidth
+import com.isycat.cardstudio.kit.ui.KitIcons
 import com.isycat.cardstudio.kit.ui.NumberField
 import com.isycat.cardstudio.kit.ui.PanelField
 import com.isycat.cardstudio.kit.ui.PickOption
@@ -33,6 +20,7 @@ import com.isycat.cardstudio.kit.ui.SettingHint
 import com.isycat.cardstudio.kit.ui.SettingRow
 import com.isycat.cardstudio.kit.ui.SliderField
 import com.isycat.cardstudio.kit.ui.SwitchSetting
+import com.isycat.cardstudio.kit.ui.backTo
 import com.isycat.cardstudio.kit.ui.selectsPart
 import com.isycat.cardstudio.ptcg.editor.DesignLook
 import com.isycat.cardstudio.ptcg.editor.EditorActions
@@ -55,31 +43,25 @@ import com.isycat.cardstudio.ptcg.plugin.EditorSession
 internal fun MiscSection(session: EditorSession, card: PtcgCard, look: DesignLook, icons: FieldIcons) {
     Hint("Real cards never change these. Each one is the design's own until you set it.")
     SymbolsGroup(session, card, look, icons)
-    WordingGroup(session, card, look, icons)
     if (look.evolvesFromArt || card.evolvesFromArt != null) EvolvesFromPictureGroup(session, card)
-    FrameGroup(session, card)
+    WordingGroup(session, card, look, icons)
     LayoutGroup(session, card.misc)
+    TextStylesGroup(session, card)
+    FrameGroup(session, card)
+    PrintLayersGroup(session, card)
     if (card.moves.isNotEmpty()) MoveOffsetsGroup(session, card)
     if (card.moves.any { it.kind == MoveKind.ABILITY }) BadgesGroup(session, card)
-    TextStylesGroup(session, card)
-    PrintLayersGroup(session, card)
     if (hasOverrides(card)) {
-        TextButton(onClick = {
+        AddButton("Reset all overrides", KitIcons.Restart) {
             session.editor.edit(name = "Reset all overrides") { c ->
                 c.copy(
                     misc = Misc(),
                     tag = null,
                     evolvesFromArt = null,
                     layers = emptyMap(),
-                    moves = c.moves.map {
-                        it.copy(badge = null, textStyles = emptyMap(), offsetY = 0.0)
-                    },
+                    moves = c.moves.map { it.copy(badge = null, textStyles = emptyMap(), offsetY = 0.0) },
                 )
             }
-        }) {
-            Icon(Icons.Outlined.RestartAlt, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("Put all of these back to the design's own")
         }
     }
 }
@@ -105,7 +87,7 @@ private fun SymbolsGroup(session: EditorSession, card: PtcgCard, look: DesignLoo
     val misc = card.misc
     GroupTitle("Symbols")
     if (look.typeSymbol || misc.typeSymbol != null) {
-        SymbolPicker(session, "Type", misc.typeSymbol, listOf(own("The card's type"), NONE) + typeOptions(icons), part = "type") { v ->
+        SymbolRow(session, "Type", misc.typeSymbol, listOf(own("The card's type"), NONE) + typeOptions(icons), part = "type") { v ->
             session.misc("type-symbol") { it.copy(typeSymbol = v) }
         }
         if (look.typeSymbolMax > 1 || misc.typeSymbolCount > 1) {
@@ -119,11 +101,11 @@ private fun SymbolsGroup(session: EditorSession, card: PtcgCard, look: DesignLoo
             }
         }
     }
-    SymbolPicker(session, "Name", misc.nameSymbol, listOf(own("The design's own"), NONE), part = "name") { v ->
+    SymbolRow(session, "Name", misc.nameSymbol, listOf(own("The design's own"), NONE), part = "name") { v ->
         session.misc("name-symbol") { it.copy(nameSymbol = v) }
     }
     if (look.retreat || card.retreat > 0) {
-        SymbolPicker(
+        SymbolRow(
             session,
             "Retreat",
             misc.retreatType,
@@ -134,27 +116,27 @@ private fun SymbolsGroup(session: EditorSession, card: PtcgCard, look: DesignLoo
         }
     }
     if (look.weakness || card.weakness != null) {
-        SymbolPicker(session, "Weakness", misc.weaknessSymbol, listOf(own("Its type's symbol")), part = "weakness") { v ->
+        SymbolRow(session, "Weakness", misc.weaknessSymbol, listOf(own("Its type's symbol")), part = "weakness") { v ->
             session.misc("weakness-symbol") { it.copy(weaknessSymbol = v) }
         }
     }
     if (look.resistance || card.resistance != null) {
-        SymbolPicker(session, "Resistance", misc.resistanceSymbol, listOf(own("Its type's symbol")), part = "resistance") { v ->
+        SymbolRow(session, "Resistance", misc.resistanceSymbol, listOf(own("Its type's symbol")), part = "resistance") { v ->
             session.misc("resistance-symbol") { it.copy(resistanceSymbol = v) }
         }
     }
     val marks = listOf(own("The era's own"), NONE)
-    SymbolPicker(
+    SymbolRow(
         session,
         "Regulation",
         misc.regulationMark,
         marks + listOf(PickOption("rectangle", "Box"), PickOption("octagon", "Octagon"), PickOption("ditto", "Ditto")),
         part = "regulation",
     ) { v -> session.misc("regulation-mark") { it.copy(regulationMark = v) } }
-    SymbolPicker(session, "Set", misc.setSymbol, marks + PickOption("rectangle", "Box with the set's text"), part = "set") { v ->
+    SymbolRow(session, "Set", misc.setSymbol, marks + PickOption("rectangle", "Box with the set's text"), part = "set") { v ->
         session.misc("set-symbol") { it.copy(setSymbol = v) }
     }
-    SymbolPicker(session, "Rarity", misc.raritySymbol, rarityMarks(session, card.design.era), part = "rarity") { v ->
+    SymbolRow(session, "Rarity", misc.raritySymbol, rarityMarks(session, card.design.era), part = "rarity") { v ->
         session.misc("rarity-symbol") { it.copy(raritySymbol = v) }
     }
     // Only Sword & Shield cards print battle style marks; the others keep the choice here.
@@ -174,13 +156,12 @@ private fun typeOptions(icons: FieldIcons, except: EnergyType? = null): List<Pic
  * offered by its file name. [part] is picked in the preview while the picker has focus.
  */
 @Composable
-private fun SymbolPicker(
+private fun SymbolRow(
     session: EditorSession,
     label: String,
     value: String?,
     choices: List<PickOption<String?>>,
     part: String? = null,
-    labelWidth: Dp = LocalLabelWidth.current,
     what: String = "${label.lowercase()} symbol",
     onChange: (String?) -> Unit,
 ) {
@@ -191,7 +172,7 @@ private fun SymbolPicker(
             if (picture != null) add(PickOption(picture, rarityMarkName(picture), icon = { Thumbnail(session, picture, ControlIconSize) }))
             add(PickOption(CHOOSE_PICTURE, "Picture…", detail = "A picture file of your own"))
         }
-    SettingRow(label, labelWidth = labelWidth) {
+    SettingRow(label) {
         Picker(
             options = options,
             selected = value,
@@ -203,7 +184,6 @@ private fun SymbolPicker(
     }
 }
 
-private val BADGE_LABEL = 150.dp
 private const val CHOOSE_PICTURE = "\u0000picture"
 private val COUNT_WIDTH = 72.dp
 
@@ -238,14 +218,16 @@ private fun WordingGroup(session: EditorSession, card: PtcgCard, look: DesignLoo
         )
     }
     if (!misc.rule.isNullOrEmpty()) {
-        IconTextField(
-            misc.rule.orEmpty(),
-            { v -> session.misc("rule") { it.copy(rule = v) } },
-            icons,
-            Modifier.padding(start = LocalLabelWidth.current),
-            singleLine = false,
-            placeholder = "The rule box's text",
-        )
+        SettingRow("") {
+            IconTextField(
+                misc.rule.orEmpty(),
+                { v -> session.misc("rule") { it.copy(rule = v) } },
+                icons,
+                Modifier.weight(1f),
+                singleLine = false,
+                placeholder = "The rule box's text",
+            )
+        }
     }
     WordingField("HP label", labels.hp, "HP", part = "hp") { v -> session.labels("hp") { it.copy(hp = v) } }
     WordingField("Evolves", labels.evolvesFrom, "Evolves from {evolvesFrom}", part = "evolves-from") { v ->
@@ -304,21 +286,13 @@ private fun WordingTextField(label: String, value: String?, icons: FieldIcons, p
 private fun FrameGroup(session: EditorSession, card: PtcgCard) {
     val misc = card.misc
     GroupTitle("Frame")
-    SettingRow("Hue") {
-        SliderField(misc.frameHue, { v ->
-            session.misc("frame-hue") { it.copy(frameHue = v) }
-        }, -180.0..180.0, Modifier.selectsPart("frame"), unit = "°", default = 0.0)
+    val hue = { v: Double -> session.misc("frame-hue") { it.copy(frameHue = v) } }
+    val saturation = { v: Double -> session.misc("frame-saturation") { it.copy(frameSaturation = v) } }
+    SettingRow("Hue", menu = backTo("0°") { hue(0.0) }) {
+        SliderField(misc.frameHue, hue, -180.0..180.0, Modifier.selectsPart("frame"), unit = "°")
     }
-    SettingRow("Saturation") {
-        SliderField(
-            misc.frameSaturation,
-            { v -> session.misc("frame-saturation") { it.copy(frameSaturation = v) } },
-            0.0..2.0,
-            Modifier.selectsPart("frame"),
-            unit = "%",
-            shownScale = PERCENT,
-            default = 1.0,
-        )
+    SettingRow("Saturation", menu = backTo("100%") { saturation(1.0) }) {
+        SliderField(misc.frameSaturation, saturation, 0.0..2.0, Modifier.selectsPart("frame"), unit = "%", shownScale = PERCENT)
     }
     SettingRow("Background") {
         ColorField(misc.background, { v ->
@@ -354,21 +328,17 @@ private val ALIGNMENTS: List<PickOption<String?>> =
 private fun MoveOffsetsGroup(session: EditorSession, card: PtcgCard) {
     GroupTitle("Move offsets")
     card.moves.forEachIndexed { index, move ->
-        SettingRow(moveTitle(move, index), labelWidth = BADGE_LABEL) {
+        SettingRow(moveTitle(move, index), menu = backTo("0 px") { session.actions.offsetMove(index, 0.0) }) {
             SliderField(
                 move.offsetY,
                 { v -> session.actions.offsetMove(index, v) },
                 -EditorActions.MAX_MOVE_OFFSET..EditorActions.MAX_MOVE_OFFSET,
                 Modifier.selectsPart("move:$index"),
                 unit = "px",
-                default = 0.0,
             )
         }
     }
-    SettingHint(
-        "Moves just that one, up when negative. On the card, drag a picked move or nudge it with the arrow keys.",
-        modifier = Modifier.padding(start = BADGE_LABEL - LocalLabelWidth.current),
-    )
+    SettingHint("Moves just that one, up when negative. On the card, drag a picked move or nudge it with the arrow keys.")
 }
 
 /** The badge before each ability's name. */
@@ -377,7 +347,7 @@ private fun BadgesGroup(session: EditorSession, card: PtcgCard) {
     GroupTitle("Ability badges")
     card.moves.forEachIndexed { index, move ->
         if (move.kind != MoveKind.ABILITY) return@forEachIndexed
-        SymbolPicker(
+        SymbolRow(
             session,
             moveTitle(move, index),
             move.badge,
@@ -388,20 +358,11 @@ private fun BadgesGroup(session: EditorSession, card: PtcgCard) {
                 PickOption("poke-body", "Poké-Body"),
             ),
             part = "move:$index",
-            labelWidth = BADGE_LABEL,
             what = "badge of ${moveTitle(move, index)}",
         ) { v ->
             session.editor.edit("move:$index:badge") { c ->
                 c.copy(
-                    moves = c.moves.mapIndexed { i, m ->
-                        if (i ==
-                            index
-                        ) {
-                            m.copy(badge = v)
-                        } else {
-                            m
-                        }
-                    },
+                    moves = c.moves.mapIndexed { i, m -> if (i == index) m.copy(badge = v) else m },
                 )
             }
         }

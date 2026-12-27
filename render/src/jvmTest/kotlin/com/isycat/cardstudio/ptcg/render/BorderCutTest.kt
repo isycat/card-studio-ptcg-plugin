@@ -16,6 +16,7 @@ import org.jetbrains.skia.Paint
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Surface
 import kotlin.math.abs
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -28,6 +29,9 @@ import kotlin.test.assertTrue
  * yellow strip whose inner edge fades out over [SOFT] pixels, a green fill, a black name bar.
  */
 class BorderCutTest {
+    @BeforeTest
+    fun graphics() = useComposeGraphics()
+
     private val w = DesignCatalog.CARD_WIDTH.toInt()
     private val h = DesignCatalog.CARD_HEIGHT.toInt()
 

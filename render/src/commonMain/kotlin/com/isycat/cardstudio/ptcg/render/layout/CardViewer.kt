@@ -1,6 +1,7 @@
 package com.isycat.cardstudio.ptcg.render.layout
 
 import com.isycat.cardstudio.kit.platform.inOneGo
+import com.isycat.cardstudio.kit.platform.toRadians
 import com.isycat.cardstudio.ptcg.model.ArtLayer
 import com.isycat.cardstudio.ptcg.model.ArtPlacement
 import com.isycat.cardstudio.ptcg.model.CardElement
@@ -26,7 +27,6 @@ import com.isycat.cardstudio.ptcg.render.konva.Group
 import com.isycat.cardstudio.ptcg.render.konva.ImageNode
 import com.isycat.cardstudio.ptcg.render.konva.RectNode
 import com.isycat.cardstudio.ptcg.render.konva.Text
-import com.isycat.cardstudio.ptcg.render.toRadians
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -185,6 +185,7 @@ class CardViewer(
         val prevolve = card.evolvesFromPicture
         prevolveImage.setPrevolveImage(prevolve?.source, whole = prevolve?.source?.startsWith(Pokedex.PREFIX) == true)
         prevolveImage.setPrevolveImageSize(prevolve?.scale ?: 1.0)
+        prevolveImage.setPrevolveImagePlace(prevolve?.x ?: 0.0, prevolve?.y ?: 0.0)
         pause()
         dexStats.setDexStats(ViewerText.of(card.dex))
         moves.setTextAfter(labels.afterMoves?.let(ViewerText::of))

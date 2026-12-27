@@ -1,10 +1,10 @@
 package com.isycat.cardstudio.ptcg.render.konva
 
-import com.isycat.cardstudio.kit.io.BundledFiles
 import com.isycat.cardstudio.kit.platform.ConcurrentMap
 import com.isycat.cardstudio.kit.platform.getOrPut
+import com.isycat.cardstudio.kit.platform.systemTypeface
+import com.isycat.cardstudio.ptcg.model.PTCG_FILES
 import com.isycat.cardstudio.ptcg.render.RecentlyUsed
-import com.isycat.cardstudio.ptcg.render.fallbackTypeface
 import org.jetbrains.skia.Data
 import org.jetbrains.skia.Font
 import org.jetbrains.skia.FontEdging
@@ -58,12 +58,12 @@ object Fonts {
     /** The bundled font for [family], or null when there isn't one. */
     fun typeface(family: String): Typeface? = typefaces.getOrPut(family) {
         val file = FILES[family] ?: return@getOrPut Loaded(null)
-        val bytes = BundledFiles.read("ptcg/fonts/$file")
+        val bytes = PTCG_FILES.read("ptcg/fonts/$file")
         Loaded(bytes?.let { runCatching { FontMgr.default.makeFromData(Data.makeFromBytes(it)) }.getOrNull() })
     }.typeface
 
     /** The system's Arial, or what stands in for it, for families there's no font for. */
-    val fallback: Typeface by lazy { fallbackTypeface() }
+    val fallback: Typeface by lazy { systemTypeface("Arial", "Liberation Sans", "Helvetica", "DejaVu Sans") }
 
     /** The first family in a CSS family list that there's a font for. */
     fun resolve(familyList: String): Typeface = family(familyList)?.let(::typeface) ?: fallback

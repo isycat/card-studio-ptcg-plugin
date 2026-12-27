@@ -1,7 +1,5 @@
 package com.isycat.cardstudio.ptcg.model
 
-import com.isycat.cardstudio.kit.io.BundledFiles
-
 /**
  * Every Pokémon, with its regional and other lasting forms (`ptcg/pokedex.tsv`, built by tools/pokedex/pokedex.py from
  * PokeAPI's data), for the evolves-from picture: real cards show the official artwork of the Pokémon they evolve from,
@@ -49,12 +47,12 @@ object Pokedex {
     /** [text] lower case, without accents, spaces or punctuation: what names are compared by. */
     private fun key(text: String): String = words(text).joinToString("")
 
-    private fun words(text: String): List<String> = decomposed(text).replace(MARKS, "").lowercase()
+    private fun words(text: String): List<String> = withoutAccents(text).lowercase()
         .replace("♀", " f").replace("♂", " m")
         .split(NOT_LETTERS).filter { it.isNotEmpty() }
 
     private fun load(): List<Entry> {
-        val text = BundledFiles.read("ptcg/pokedex.tsv")?.decodeToString()
+        val text = PTCG_FILES.read("ptcg/pokedex.tsv")?.decodeToString()
         return text.orEmpty().lines().filter { it.isNotBlank() && !it.startsWith("#") }.mapNotNull { line ->
             val c = line.split('\t')
             val artwork = c.getOrNull(1)?.toIntOrNull()
@@ -64,6 +62,5 @@ object Pokedex {
     }
 
     private const val COLUMNS = 4
-    private val MARKS = Regex("\\p{M}+")
     private val NOT_LETTERS = Regex("[^\\p{L}\\p{N}]+")
 }

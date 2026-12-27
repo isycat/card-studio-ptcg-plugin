@@ -1,18 +1,8 @@
 package com.isycat.cardstudio.ptcg.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.isycat.cardstudio.kit.ui.LaidOutInTurn
-import com.isycat.cardstudio.kit.ui.PanelSection
 import com.isycat.cardstudio.kit.ui.PickOption
 import com.isycat.cardstudio.kit.ui.Picker
 import com.isycat.cardstudio.kit.ui.Segmented
@@ -20,6 +10,7 @@ import com.isycat.cardstudio.kit.ui.SettingHint
 import com.isycat.cardstudio.kit.ui.SettingRow
 import com.isycat.cardstudio.kit.ui.SliderField
 import com.isycat.cardstudio.kit.ui.SwitchSetting
+import com.isycat.cardstudio.kit.ui.backTo
 import com.isycat.cardstudio.kit.ui.partField
 import com.isycat.cardstudio.ptcg.editor.DesignChoices
 import com.isycat.cardstudio.ptcg.editor.DesignChoices.Field
@@ -29,31 +20,13 @@ import com.isycat.cardstudio.ptcg.model.EnergyType
 import com.isycat.cardstudio.ptcg.model.Misc
 import com.isycat.cardstudio.ptcg.model.PtcgCard
 import com.isycat.cardstudio.ptcg.plugin.EditorSession
-import com.isycat.compose.components.MiddleClickScroll
-import com.isycat.compose.components.ScrollHintColumn
-
-/**
- * The left panel: which design the card is drawn on, then its artwork, then the design's variation, the least used
- * setting, last. Scrolls when the window is short.
- */
-@Composable
-fun DesignPanel(session: EditorSession, card: PtcgCard, icons: FieldIcons, modifier: Modifier = Modifier) {
-    val background = MaterialTheme.colorScheme.surface
-    ScrollHintColumn(modifier.background(background), fadeColor = background, middleClick = MiddleClickScroll.Drag) {
-        PanelSection(Sections.DESIGN, "Design", session.sections) { DesignSection(session, card, icons) }
-        HorizontalDivider()
-        PanelSection(Sections.ART, "Artwork", session.sections) { ArtSection(session, card) }
-        VariationRow(session, card, icons)
-        Spacer(Modifier.height(24.dp))
-    }
-}
 
 /**
  * The design's choices, each offering only what the catalogue has under the ones above it, so every pick lands on a
  * design there's a frame for. Choices with nothing to choose between are left out.
  */
 @Composable
-private fun DesignSection(session: EditorSession, card: PtcgCard, icons: FieldIcons) {
+internal fun DesignSection(session: EditorSession, card: PtcgCard, icons: FieldIcons) {
     val choices = session.choices
     val design = card.design
     fun pick(field: Field, value: Any?) {
@@ -112,15 +85,9 @@ private fun DesignSection(session: EditorSession, card: PtcgCard, icons: FieldIc
             session.misc("omit-frame") { it.copy(omitFrame = v) }
         }
         if (!card.misc.omitFrame) {
-            SettingRow("Border opacity") {
-                SliderField(
-                    card.misc.stripOpacity,
-                    { v -> session.misc("strip-opacity") { it.copy(stripOpacity = v) } },
-                    0.0..1.0,
-                    unit = "%",
-                    shownScale = PERCENT,
-                    default = 1.0,
-                )
+            val set = { v: Double -> session.misc("strip-opacity") { it.copy(stripOpacity = v) } }
+            SettingRow("Border opacity", menu = backTo("100%") { set(1.0) }) {
+                SliderField(card.misc.stripOpacity, set, 0.0..1.0, unit = "%", shownScale = PERCENT)
             }
             if (card.misc.stripOpacity < 1.0) SettingHint("Nothing under the border prints there: only the border, this opaque")
         }
@@ -129,28 +96,22 @@ private fun DesignSection(session: EditorSession, card: PtcgCard, icons: FieldIc
 
 private val LOOK_FIELDS = setOf(Field.VARIATION, Field.RARITY)
 
-/**
- * The design's variation (Tera, ancient, futuristic and the rest), below everything else in the left panel, as the
- * least used setting; left out when there's nothing to choose between.
- */
+/** The variations [card]'s design offers. */
+internal fun variations(choices: DesignChoices, card: PtcgCard): List<Any?> = choices.options(card.design, Field.VARIATION)
+
+/** The design's variation (Tera, ancient, futuristic and the rest), the least used of its choices, in a panel of its own. */
 @Composable
-private fun VariationRow(session: EditorSession, card: PtcgCard, icons: FieldIcons) {
+internal fun VariationRow(session: EditorSession, card: PtcgCard, icons: FieldIcons) {
     val choices = session.choices
-    val design = card.design
-    val options = choices.options(design, Field.VARIATION)
-    if (options.size <= 1 && design.variation == options.firstOrNull()) return
-    HorizontalDivider()
-    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
-        SettingRow("Variation") {
-            Picker(
-                options = options.map { value -> option(choices, Field.VARIATION, value, icons, design) },
-                selected = design.variation,
-                onSelect = { picked ->
-                    session.editor.edit(name = "Change variation") { it.copy(design = choices.with(it.design, Field.VARIATION, picked)) }
-                },
-                modifier = Modifier.weight(1f),
-            )
-        }
+    SettingRow("Variation") {
+        Picker(
+            options = variations(choices, card).map { value -> option(choices, Field.VARIATION, value, icons, card.design) },
+            selected = card.design.variation,
+            onSelect = { picked ->
+                session.editor.edit(name = "Change variation") { it.copy(design = choices.with(it.design, Field.VARIATION, picked)) }
+            },
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

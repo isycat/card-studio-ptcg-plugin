@@ -2,47 +2,26 @@ package com.isycat.cardstudio.ptcg.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.isycat.cardstudio.kit.ui.ChangedDot
 import com.isycat.cardstudio.kit.ui.ColorField
 import com.isycat.cardstudio.kit.ui.DesignOnOff
 import com.isycat.cardstudio.kit.ui.GroupTitle
-import com.isycat.cardstudio.kit.ui.Hint
-import com.isycat.cardstudio.kit.ui.LocalLabelWidth
+import com.isycat.cardstudio.kit.ui.KitIcons
 import com.isycat.cardstudio.kit.ui.NumberField
 import com.isycat.cardstudio.kit.ui.PickOption
 import com.isycat.cardstudio.kit.ui.Picker
 import com.isycat.cardstudio.kit.ui.PrintLayerRow
 import com.isycat.cardstudio.kit.ui.PrintLayersGroup
-import com.isycat.cardstudio.kit.ui.Segmented
 import com.isycat.cardstudio.kit.ui.SettingHint
 import com.isycat.cardstudio.kit.ui.SettingRow
 import com.isycat.cardstudio.kit.ui.SmallTextButton
@@ -54,6 +33,7 @@ import com.isycat.cardstudio.ptcg.model.PtcgCard
 import com.isycat.cardstudio.ptcg.model.TextStyle
 import com.isycat.cardstudio.ptcg.model.TextStyles
 import com.isycat.cardstudio.ptcg.plugin.EditorSession
+import com.isycat.compose.ditto.Text
 
 /** Which text a colour change is for: a part of the card (or every text), or a part of one move. */
 private data class StyleTarget(val part: String, val move: Int? = null) {
@@ -145,39 +125,22 @@ internal fun TextStylesGroup(session: EditorSession, card: PtcgCard) {
             }, Modifier.weight(1f), emptyLabel = "The design's shadow colour")
         }
         SettingRow("") {
-            NumberField(
-                style.shadowBlur ?: 0.0,
-                { v ->
-                    change("shadow-blur") { it.copy(shadowBlur = v) }
-                },
-                Modifier.width(SMALL_NUMBER),
-                unit = "px",
-                range =
-                0.0..MAX_SHADOW,
-            )
-            Spacer(Modifier.width(8.dp))
-            NumberField(
-                style.shadowX ?: 0.0,
-                { v -> change("shadow-x") { it.copy(shadowX = v) } },
-                Modifier.weight(1f),
-                unit = "x",
-                range =
-                -MAX_SHADOW..MAX_SHADOW,
-            )
-            Spacer(Modifier.width(8.dp))
-            NumberField(
-                style.shadowY ?: 0.0,
-                { v -> change("shadow-y") { it.copy(shadowY = v) } },
-                Modifier.weight(1f),
-                unit = "y",
-                range =
-                -MAX_SHADOW..MAX_SHADOW,
-            )
+            NumberField(style.shadowBlur ?: 0.0, { v ->
+                change("shadow-blur") { it.copy(shadowBlur = v) }
+            }, Modifier.weight(1f), unit = "px", range = 0.0..MAX_SHADOW)
+            Spacer(Modifier.width(6.dp))
+            NumberField(style.shadowX ?: 0.0, { v ->
+                change("shadow-x") { it.copy(shadowX = v) }
+            }, Modifier.weight(1f), unit = "x", range = -MAX_SHADOW..MAX_SHADOW)
+            Spacer(Modifier.width(6.dp))
+            NumberField(style.shadowY ?: 0.0, { v ->
+                change("shadow-y") { it.copy(shadowY = v) }
+            }, Modifier.weight(1f), unit = "y", range = -MAX_SHADOW..MAX_SHADOW)
         }
     }
     if (!style.isEmpty) {
-        Row(Modifier.padding(start = LocalLabelWidth.current)) {
-            SmallTextButton("Back to the design's", Icons.Outlined.RestartAlt) {
+        SettingRow("") {
+            SmallTextButton("Back to the design's", KitIcons.Restart) {
                 session.editor.edit(name = "Reset text style") { c -> target.set(c, TextStyle()) }
             }
         }
@@ -185,7 +148,6 @@ internal fun TextStylesGroup(session: EditorSession, card: PtcgCard) {
 }
 
 private val MOVE_PART_NAMES = mapOf("name" to "name", "damage" to "damage", "text" to "text", "cost" to "cost")
-private val SMALL_NUMBER = 84.dp
 private const val MAX_SHADOW = 100.0
 
 /**

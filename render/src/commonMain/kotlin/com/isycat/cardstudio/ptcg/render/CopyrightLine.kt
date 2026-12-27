@@ -1,6 +1,6 @@
 package com.isycat.cardstudio.ptcg.render
 
-import com.isycat.cardstudio.kit.io.BundledFiles
+import com.isycat.cardstudio.ptcg.model.PTCG_FILES
 import kotlin.concurrent.Volatile
 
 /**
@@ -59,7 +59,7 @@ object CopyrightLine {
     private const val SIZE = 13.0
     private const val OWNERS_SPACED = "Pokémon / Nintendo / Creatures / GAMEFREAK"
 
-    private fun rows(name: String): List<String> = BundledFiles.read("ptcg/designs/$name")?.decodeToString()?.lines().orEmpty()
+    private fun rows(name: String): List<String> = PTCG_FILES.read("ptcg/designs/$name")?.decodeToString()?.lines().orEmpty()
         .filterNot { it.startsWith("#") || it.isBlank() }
 
     private val lines: Map<String, Line> by lazy {

@@ -2,7 +2,6 @@ package com.isycat.cardstudio.ptcg.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.produceState
@@ -24,6 +23,7 @@ import com.isycat.cardstudio.kit.platform.getOrPut
 import com.isycat.cardstudio.kit.platform.ioDispatcher
 import com.isycat.cardstudio.kit.platform.set
 import com.isycat.cardstudio.kit.text.MarkupToken
+import com.isycat.cardstudio.kit.text.inkOf
 import com.isycat.cardstudio.kit.ui.ControlIconSize
 import com.isycat.cardstudio.kit.ui.FieldIcon
 import com.isycat.cardstudio.kit.ui.TokenIcons
@@ -35,6 +35,7 @@ import com.isycat.cardstudio.ptcg.model.PtcgCard
 import com.isycat.cardstudio.ptcg.render.AssetPack
 import com.isycat.cardstudio.ptcg.render.TypeIcons
 import com.isycat.cardstudio.ptcg.render.konva.Fonts
+import com.isycat.compose.ditto.Ditto
 import kotlinx.coroutines.withContext
 import org.jetbrains.skia.Font
 import org.jetbrains.skia.FontEdging
@@ -74,7 +75,7 @@ class FieldIcons(private val types: Map<EnergyType, FieldIcon>) : TokenIcons {
             val typeface = Fonts.typeface(SYMBOL_FONT) ?: return null
             val font = Font(typeface, GLYPH_PX).apply { edging = FontEdging.ANTI_ALIAS }
             val line = TextLine.make(symbol.char.toString(), font)
-            val bounds = font.measureText(symbol.char.toString())
+            val bounds = font.inkOf(symbol.char.toString())
             if (bounds.width <= 0f) return null
             // As tall as the font's line, so marks sit in text as letters would; as wide as the mark's ink.
             val metrics = font.metrics
@@ -97,10 +98,10 @@ class FieldIcons(private val types: Map<EnergyType, FieldIcon>) : TokenIcons {
          * them at once would hold up. Those the pack has to fetch are waited for.
          */
         @Composable
-        fun remember(card: PtcgCard?, pack: AssetPack): FieldIcons {
-            val sources = remember(card?.design, card?.misc?.typeSymbol) {
-                val look = card?.let { DesignLook.of(it) }
-                EnergyType.entries.mapNotNull { type -> look?.typeIcon(type)?.let { type to it } }
+        fun remember(card: PtcgCard, pack: AssetPack): FieldIcons {
+            val sources = remember(card.design, card.misc.typeSymbol) {
+                val look = DesignLook.of(card)
+                EnergyType.entries.mapNotNull { type -> look.typeIcon(type)?.let { type to it } }
             }
             val icons =
                 produceState(DRAWN, sources, pack) {
@@ -135,6 +136,6 @@ class FieldIcons(private val types: Map<EnergyType, FieldIcon>) : TokenIcons {
 @Composable
 fun TypeIcon(type: EnergyType, icons: FieldIcons, size: Dp = ControlIconSize, modifier: Modifier = Modifier) {
     val icon = icons.type(type)
-    val tint = LocalContentColor.current
+    val tint = Ditto.ink
     Canvas(modifier.size(size)) { icon.draw(this, Rect(0f, 0f, this.size.width, this.size.height), tint) }
 }

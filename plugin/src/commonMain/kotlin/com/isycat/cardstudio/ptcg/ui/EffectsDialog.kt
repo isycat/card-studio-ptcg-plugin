@@ -4,16 +4,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,17 +18,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,27 +34,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.isycat.cardstudio.kit.platform.ConcurrentMap
 import com.isycat.cardstudio.kit.platform.ioDispatcher
-import com.isycat.cardstudio.kit.platform.set
-import com.isycat.cardstudio.kit.ui.EditorDialog
 import com.isycat.cardstudio.kit.ui.Hint
-import com.isycat.cardstudio.kit.ui.Hover
-import com.isycat.cardstudio.kit.ui.PanelField
-import com.isycat.cardstudio.kit.ui.Segmented
-import com.isycat.cardstudio.ptcg.editor.ArtStore
 import com.isycat.cardstudio.ptcg.model.Effects
+import com.isycat.cardstudio.ptcg.render.AssetPack
+import com.isycat.compose.ditto.Button
+import com.isycat.compose.ditto.ButtonGroup
+import com.isycat.compose.ditto.Choice
+import com.isycat.compose.ditto.DialogFrame
+import com.isycat.compose.ditto.Ditto
+import com.isycat.compose.ditto.DittoIcons
+import com.isycat.compose.ditto.Icon
+import com.isycat.compose.ditto.SearchField
+import com.isycat.compose.ditto.Text
+import com.isycat.compose.ditto.Tooltip
+import com.isycat.compose.ditto.pressable
 import kotlinx.coroutines.withContext
 import org.jetbrains.skia.FilterMipmap
 import org.jetbrains.skia.FilterMode
@@ -75,11 +67,11 @@ import kotlin.math.roundToInt
 import org.jetbrains.skia.Image as SkiaImage
 
 /**
- * The overlays real cards print ([Effects.offered]), to put one on the card: a grid of them on a see-through backdrop,
- * narrowed by a search and a group (effects, foils). Clicking one, or Enter for the first shown, calls [onPick].
+ * The overlays real cards print ([Effects.offered]), to put one on the card: a grid of them over a chequered ground,
+ * narrowed by a search and a group (effects, foils). A click on one, or Enter for the lit one, calls [onPick].
  */
 @Composable
-fun EffectsDialog(art: ArtStore, onPick: (Effects.Effect) -> Unit, onDismiss: () -> Unit) {
+internal fun EffectsDialog(pack: AssetPack, onPick: (Effects.Effect) -> Unit, onClose: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var group by rememberSaveable { mutableStateOf<Effects.Group?>(null) }
     val words = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
@@ -88,112 +80,80 @@ fun EffectsDialog(art: ArtStore, onPick: (Effects.Effect) -> Unit, onDismiss: ()
             (group == null || e.group == group) && words.all { w -> e.name.lowercase().contains(w) || e.author.lowercase().contains(w) }
         }
     }
-    EditorDialog("Add an effect", onDismiss = onDismiss, width = DIALOG_WIDTH) {
-        val search = remember { FocusRequester() }
-        LaunchedEffect(Unit) { search.requestFocus() }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PanelField(
-                query,
-                { query = it },
-                Modifier.weight(1f).focusRequester(search),
-                placeholder = "Search by name or maker",
-                onSubmit = { shown.firstOrNull()?.let(onPick) },
-                trailing = { Icon(Icons.Outlined.Search, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-            )
-            Segmented(
-                listOf<Pair<Effects.Group?, String>>(null to "All") + offeredGroups.map { it to it.title },
-                selected = group,
-                onSelect = { group = it },
-                modifier = Modifier.width(SEGMENTS_WIDTH),
-            )
+    // The one Enter takes: the first shown, until another is pointed at.
+    var lit by remember(words, group) { mutableStateOf(shown.firstOrNull()) }
+    val take = { lit?.let(onPick) ?: Unit }
+    val grid = rememberLazyGridState()
+    LaunchedEffect(words, group) { grid.scrollToItem(0) }
+    DialogFrame("Add an effect", onClose, Modifier.width(DIALOG), closes = true, onEnter = take, foot = { Foot(shown.size, onClose) }) {
+        Row(Modifier.padding(horizontal = EDGE), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            SearchField(query, { query = it }, "Search by name or maker", Modifier.weight(1f), onEnter = take, focused = true)
+            ButtonGroup(listOf(Choice<Effects.Group?>(null, "All")) + offeredGroups.map { Choice(it, it.title) }, group, { group = it })
         }
-        Spacer(Modifier.height(12.dp))
-        val grid = rememberLazyGridState()
-        LaunchedEffect(words, group) { grid.scrollToItem(0) }
-        Box(Modifier.fillMaxWidth().height(GRID_HEIGHT)) {
-            if (shown.isEmpty()) {
-                Hint("No effects match.", Modifier.align(Alignment.Center))
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(TILE_WIDTH),
-                    state = grid,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 4.dp),
-                ) {
-                    items(shown, key = { it.id }) { effect -> EffectTile(art, effect) { onPick(effect) } }
-                }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Hint(
-                "${shown.size} of ${Effects.offered.size}. " +
-                    "Each goes on as a picture you can move, resize and recolour.",
-                Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(12.dp))
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+        LazyVerticalGrid(
+            GridCells.Fixed(COLUMNS),
+            Modifier.padding(start = EDGE, end = EDGE, top = 8.dp).height(GRID),
+            grid,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(shown, key = { it.id }) { effect -> EffectTile(pack, effect, effect == lit, { lit = effect }) { onPick(effect) } }
+            if (shown.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Hint("No effects match.") }
         }
     }
 }
 
-/** One effect: its picture over a checkerboard in the card's shape, and its name. */
 @Composable
-private fun EffectTile(art: ArtStore, effect: Effects.Effect, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
+private fun Foot(shown: Int, onClose: () -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
+    Hint("$shown of ${Effects.offered.size}. Each goes on as a picture you can move, resize and recolour.", Modifier.weight(1f))
+    Button("Cancel", onClose)
+}
+
+/** One effect: its picture over a chequered ground in the card's shape, and its name. Filled while it's [lit]. */
+@Composable
+private fun EffectTile(pack: AssetPack, effect: Effects.Effect, lit: Boolean, onHover: () -> Unit, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
+    LaunchedEffect(hovered) { if (hovered) onHover() }
     val credit = effect.author.takeIf { it.isNotBlank() }?.let { ", by $it" }.orEmpty()
-    Hover("${effect.name}$credit") {
+    Tooltip("${effect.name}$credit") {
         Column(
-            Modifier
-                .clip(TileShape)
-                .hoverable(interaction)
-                .pointerHoverIcon(PointerIcon.Hand)
-                .clickable(onClick = onClick),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            Modifier.pressable(
+                TILE,
+                source = interaction,
+                ground = if (lit) Ditto.colors.primaryContainer else Color.Transparent,
+                onClick = onClick,
+            )
+                .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
+            Arrangement.spacedBy(4.dp),
+            Alignment.CenterHorizontally,
         ) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(CARD_ASPECT)
-                    .clip(TileShape)
-                    .border(if (hovered) 2.dp else 1.dp, if (hovered) colors.primary else colors.outlineVariant, TileShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Checkerboard()
-                val thumb = effectThumbnail(art, effect)
-                if (thumb != null) {
-                    Image(thumb, effect.name, Modifier.fillMaxSize().padding(2.dp), contentScale = ContentScale.Fit)
+            Box(Modifier.fillMaxWidth().aspectRatio(CARD_ASPECT).clip(PICTURE), Alignment.Center) {
+                Chequers()
+                val thumb = effectThumbnail(pack, effect)
+                if (thumb !=
+                    null
+                ) {
+                    Image(thumb, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                 } else {
-                    Icon(Icons.Outlined.Image, null, Modifier.size(24.dp), tint = colors.onSurfaceVariant)
+                    Icon(DittoIcons.Image, null, size = 24.dp)
                 }
             }
-            Text(
-                effect.name,
-                Modifier.padding(top = 4.dp, start = 2.dp, end = 2.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = if (hovered) colors.primary else colors.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Text(effect.name, color = if (lit) Ditto.colors.onPrimaryContainer else Ditto.colors.onSurface)
         }
     }
 }
 
 /** Two greys in squares, the usual sign that what's over it is see-through. */
 @Composable
-private fun Checkerboard() {
-    val light = MaterialTheme.colorScheme.surfaceContainerHighest
-    val dark = MaterialTheme.colorScheme.surfaceVariant
-    Canvas(Modifier.fillMaxSize().background(light)) {
-        val cell = CHECKER.toPx()
-        val cols = (size.width / cell).toInt() + 1
-        val rows = (size.height / cell).toInt() + 1
-        for (r in 0 until rows) {
-            for (c in 0 until cols) {
-                if ((r + c) % 2 == 1) drawRect(dark, Offset(c * cell, r * cell), Size(cell, cell))
+private fun Chequers() {
+    val light = Ditto.colors.surfaceHighest
+    val dark = Ditto.colors.surfaceLow
+    Canvas(Modifier.fillMaxSize().background(dark)) {
+        val cell = CHEQUER.toPx()
+        for (row in 0..(size.height / cell).toInt()) {
+            for (column in 0..(size.width / cell).toInt()) {
+                if ((row + column) % 2 == 1) drawRect(light, Offset(column * cell, row * cell), Size(cell, cell))
             }
         }
     }
@@ -204,11 +164,11 @@ private fun Checkerboard() {
  * made from the pack's file and kept for the session; the full picture isn't kept.
  */
 @Composable
-private fun effectThumbnail(art: ArtStore, effect: Effects.Effect): ImageBitmap? {
+private fun effectThumbnail(pack: AssetPack, effect: Effects.Effect): ImageBitmap? {
     val image by produceState(thumbnails[effect.id]?.image, effect.id) {
         if (value == null && !thumbnails.containsKey(effect.id)) {
-            val made = withContext(thumbnailing) { runCatching { art.pack.load(effect.path)?.let(::thumbnail) }.getOrNull() }
-            thumbnails[effect.id] = Thumb(made)
+            val made = withContext(thumbnailing) { runCatching { pack.load(effect.path)?.let(::thumbnail) }.getOrNull() }
+            thumbnails.put(effect.id, Thumb(made))
             value = made
         }
     }
@@ -247,11 +207,12 @@ private fun thumbnail(bytes: ByteArray): ImageBitmap? {
 // The groups the picker has any of (no real card prints a border overlay).
 private val offeredGroups by lazy { Effects.Group.entries.filter { g -> Effects.offered.any { it.group == g } } }
 
-private val DIALOG_WIDTH = 820.dp
-private val SEGMENTS_WIDTH = 260.dp
-private val GRID_HEIGHT = 470.dp
-private val TILE_WIDTH = 104.dp
-private val CHECKER = 6.dp
-private val TileShape = RoundedCornerShape(6.dp)
+private val DIALOG = 740.dp
+private val EDGE = 24.dp
+private val GRID = 396.dp
+private const val COLUMNS = 5
+private val CHEQUER = 6.dp
+private val TILE = RoundedCornerShape(16.dp)
+private val PICTURE = RoundedCornerShape(10.dp)
 private const val CARD_ASPECT = 745f / 1040f
 private const val THUMB_PX = 240

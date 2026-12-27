@@ -1,7 +1,8 @@
 package com.isycat.cardstudio.ptcg.editor
 
 import androidx.compose.ui.geometry.Rect
-import com.isycat.cardstudio.layered.LayeredFiles
+import com.isycat.cardstudio.kit.testing.useComposeGraphics
+import com.isycat.cardstudio.layered.LayeredDocuments
 import com.isycat.cardstudio.layered.PixelLayer
 import com.isycat.cardstudio.ptcg.model.CardElement
 import com.isycat.cardstudio.ptcg.model.Design
@@ -10,12 +11,15 @@ import com.isycat.cardstudio.ptcg.model.PtcgCard
 import com.isycat.cardstudio.ptcg.render.CardExport
 import com.isycat.cardstudio.ptcg.render.CardScene
 import com.isycat.cardstudio.ptcg.render.layout.CardViewer
-import java.nio.file.Files
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class LayeredExportTest {
+    @BeforeTest
+    fun graphics() = useComposeGraphics()
+
     private val card = PtcgCard(
         design = Design(type = "psychic", subtype = "basic"),
         name = "Mew",
@@ -39,9 +43,8 @@ class LayeredExportTest {
             assertTrue((0 until p.height).any { y -> p.rgba[y * p.width * 4 + 3].toInt() != 0 }, "${p.part.key}'s left column is empty")
         }
 
-        val file = Files.createTempFile("ptcg-layers", ".psd").toFile()
-        LayeredFiles.write(file, width, height, parts.map { PixelLayer(it.part.displayName, it.width, it.height, it.rgba, it.x, it.y) })
-        val bytes = file.readBytes()
+        val layers = parts.map { PixelLayer(it.part.displayName, it.width, it.height, it.rgba, it.x, it.y) }
+        val bytes = LayeredDocuments.make("Mew.psd", width, height, layers)
         assertEquals("8BPS", bytes.copyOfRange(0, 4).decodeToString())
         assertTrue(names.all { name -> bytes.decodeToString(throwOnInvalidSequence = false).contains(name) })
     }

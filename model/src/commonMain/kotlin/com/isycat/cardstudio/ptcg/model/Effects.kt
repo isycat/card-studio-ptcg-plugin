@@ -1,7 +1,5 @@
 package com.isycat.cardstudio.ptcg.model
 
-import com.isycat.cardstudio.kit.io.BundledFiles
-
 /**
  * The generic overlays a card can wear: library effects, borders, foils and FX (`ptcg/effects.tsv`, built by
  * tools/effects/catalog.py). A card puts one on as a picture whose source is
@@ -63,7 +61,7 @@ object Effects {
     fun atPath(packPath: String): Effect? = byPath[packPath]
 
     private fun load(): List<Effect> {
-        val text = BundledFiles.read("ptcg/effects.tsv")?.decodeToString()
+        val text = PTCG_FILES.read("ptcg/effects.tsv")?.decodeToString()
         return text.orEmpty().lines().filter { it.isNotBlank() && !it.startsWith("#") }.mapNotNull(::parse)
     }
 

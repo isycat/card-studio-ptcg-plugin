@@ -123,6 +123,8 @@ class PrevolveImage(styles: Styles, viewer: CardViewer) : Component("prevolveIma
     private var src: String? = null
     private var whole = false
     private var size = 1.0
+    private var across = 0.0
+    private var down = 0.0
 
     init {
         setStyles(styles)
@@ -160,6 +162,13 @@ class PrevolveImage(styles: Styles, viewer: CardViewer) : Component("prevolveIma
         reposition()
     }
 
+    /** Moves the picture from the middle of its box, by shares of the box's width and height. */
+    fun setPrevolveImagePlace(across: Double, down: Double) {
+        this.across = across
+        this.down = down
+        reposition()
+    }
+
     override fun refresh() {
         setPrevolveImage(src, whole)
     }
@@ -167,8 +176,10 @@ class PrevolveImage(styles: Styles, viewer: CardViewer) : Component("prevolveIma
     override fun reposition() {
         val n = node ?: return
         if (!isVisible) return
-        n.x = (styles.num("width", 0.0) - n.width * n.scaleX) / 2
-        n.y = (styles.num("height", 0.0) - n.height * n.scaleY) / 2
+        val width = styles.num("width", 0.0)
+        val height = styles.num("height", 0.0)
+        n.x = (width - n.width * n.scaleX) / 2 + across * width
+        n.y = (height - n.height * n.scaleY) / 2 + down * height
     }
 
     override fun applyStyles(s: Styles) {

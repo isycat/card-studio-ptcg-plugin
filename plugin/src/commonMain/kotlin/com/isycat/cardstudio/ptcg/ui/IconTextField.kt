@@ -1,9 +1,5 @@
 package com.isycat.cardstudio.ptcg.ui
 
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.outlined.EmojiSymbols
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -17,6 +13,7 @@ import com.isycat.cardstudio.kit.ui.SymbolPicker
 import com.isycat.cardstudio.ptcg.model.CardSymbols
 import com.isycat.cardstudio.ptcg.model.EnergyType
 import com.isycat.cardstudio.ptcg.model.Markup
+import com.isycat.compose.ditto.DittoIcons
 
 /**
  * A text field for card text with icon markup, edited in place ([MarkupTextField]): `[psychic]`, `{P}` and `[ex]` show
@@ -40,15 +37,14 @@ fun IconTextField(
     printed: (String, Int) -> Char = { text, i -> text[i] },
     onSubmit: () -> Unit = {},
     onFocusLost: () -> Unit = {},
-    trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val picker =
         if (!symbols) {
             null
         } else if (typesOnly) {
-            SymbolPicker("Add a type", Icons.Default.ArrowDropDown, spaced = true) { onPick -> SymbolMenu(icons, true, onPick) }
+            SymbolPicker("Add a type", spaced = true, DittoIcons.KeyboardArrowDown) { onPick -> SymbolMenu(icons, true, onPick) }
         } else {
-            SymbolPicker("Insert a symbol", Icons.Outlined.EmojiSymbols) { onPick -> SymbolMenu(icons, false, onPick) }
+            SymbolPicker("Insert a symbol") { onPick -> SymbolMenu(icons, false, onPick) }
         }
     MarkupTextField(
         value,
@@ -62,7 +58,6 @@ fun IconTextField(
         printed = printed,
         onSubmit = onSubmit,
         onFocusLost = onFocusLost,
-        trailing = trailing,
     )
 }
 

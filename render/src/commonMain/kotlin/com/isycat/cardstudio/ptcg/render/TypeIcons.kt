@@ -1,6 +1,6 @@
 package com.isycat.cardstudio.ptcg.render
 
-import com.isycat.cardstudio.kit.io.BundledFiles
+import com.isycat.cardstudio.ptcg.model.PTCG_FILES
 import com.isycat.cardstudio.ptcg.render.konva.Fonts
 import com.isycat.cardstudio.ptcg.render.konva.gradient
 import kotlinx.serialization.json.Json
@@ -33,7 +33,7 @@ object TypeIcons : AssetPack.Root {
     private const val SYMBOL_FONT = "PkmnTCGSpecialCharacters"
 
     private val sets: JsonObject by lazy {
-        val text = BundledFiles.read("ptcg/icons.json")?.decodeToString()
+        val text = PTCG_FILES.read("ptcg/icons.json")?.decodeToString()
         text?.let { Json.parseToJsonElement(it).jsonObject["sets"]?.jsonObject } ?: JsonObject(emptyMap())
     }
 

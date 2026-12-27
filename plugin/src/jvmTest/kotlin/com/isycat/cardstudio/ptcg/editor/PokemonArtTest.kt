@@ -7,6 +7,7 @@ import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Paint
 import org.jetbrains.skia.Rect
 import org.jetbrains.skia.Surface
+import toolkit.files.FilePath
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -38,7 +39,7 @@ class PokemonArtTest {
 
     @Test
     fun `artwork is fetched once and kept`() {
-        val folder = Files.createTempDirectory("ptcg-pokemon").toFile()
+        val folder = FilePath.of(Files.createTempDirectory("ptcg-pokemon").toString())
         val fetched = mutableListOf<String>()
         val art = PokemonArt(folder) { url ->
             fetched += url
