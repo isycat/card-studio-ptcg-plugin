@@ -7,7 +7,7 @@ import com.isycat.cardstudio.kit.editor.CardSession
 import com.isycat.cardstudio.kit.editor.CardStart
 import com.isycat.cardstudio.kit.editor.FramesFolder
 import com.isycat.cardstudio.kit.io.settingsFolder
-import com.isycat.cardstudio.kit.platform.filesStay
+import com.isycat.cardstudio.kit.pictures.sitePacksKnown
 import com.isycat.cardstudio.kit.platform.pause
 import com.isycat.cardstudio.kit.platform.singleThread
 import com.isycat.cardstudio.ptcg.editor.ArtStore
@@ -54,7 +54,7 @@ class PokemonCards(folder: FilePath? = settingsFolder?.resolve("plugins/$ID")) :
     internal val frames = FramesFolder(folder, holds = AssetPack.CDN_HOST, variable = "PTCG_ASSETS")
 
     /** The design pictures, for every open card and for printing. */
-    internal val pack by lazy { AssetPack(AssetPack.roots(frames.folders()), SitePack.takeUnless { filesStay }) }
+    internal val pack by lazy { AssetPack(AssetPack.roots(frames.folders()), SitePack.takeIf { sitePacksKnown }) }
 
     /** Reads the card frames from their folder, as it is now. */
     internal fun readFrames() = pack.use(AssetPack.roots(frames.folders()))

@@ -1,6 +1,7 @@
 package com.isycat.cardstudio.ptcg.editor
 
 import com.isycat.cardstudio.kit.editor.PictureStore
+import com.isycat.cardstudio.kit.pictures.SiteLoading
 import com.isycat.cardstudio.ptcg.model.ArtLayer
 import com.isycat.cardstudio.ptcg.model.CardCodec
 import com.isycat.cardstudio.ptcg.model.Pokedex
@@ -46,7 +47,7 @@ class ArtStore(val pack: AssetPack, private val pokemon: PokemonArt, files: File
     suspend fun <T> withAll(card: PtcgCard, draw: suspend () -> T): T {
         load((sources(card) + listOfNotNull(card.evolvesFromPicture?.source)).distinct())
         var drawn = draw()
-        while (pack.awaitFetches()) drawn = draw()
+        while (SiteLoading.needed(pack::awaitFetches)) drawn = draw()
         return drawn
     }
 

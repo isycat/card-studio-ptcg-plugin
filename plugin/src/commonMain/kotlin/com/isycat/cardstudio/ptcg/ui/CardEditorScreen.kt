@@ -7,7 +7,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.isycat.cardstudio.kit.ui.CardEditorScreen
+import com.isycat.cardstudio.kit.ui.CardFrame
 import com.isycat.cardstudio.kit.ui.FramesNotice
+import com.isycat.cardstudio.kit.ui.rememberPart
 import com.isycat.cardstudio.ptcg.editor.DesignLook
 import com.isycat.cardstudio.ptcg.model.MoveKind
 import com.isycat.cardstudio.ptcg.model.PtcgCard
@@ -25,15 +27,16 @@ fun CardEditorScreen(session: EditorSession, modifier: Modifier = Modifier) {
     val arrivals by session.pack.arrivals.collectAsState()
     LaunchedEffect(session) { session.scenes.follow({ editor.card }, { session.art.version to arrivals }) }
     val card = editor.card
-    val icons = FieldIcons.remember(card, session.pack)
-    val look = remember(card.design, card.misc) { DesignLook.of(card, session.catalog) }
+    val words = rememberPart(card.words())
+    val icons = FieldIcons.remember(words, session.pack)
+    val look = remember(words) { DesignLook.of(words, session.catalog) }
     val pictures = remember(session) { ArtPanels(session) }
     CardEditorScreen(
         session,
         remember(session, look, icons) { cardView(session, look, icons) },
-        leftPanels(session, card, icons, pictures) + rightPanels(session, card, look, icons),
+        leftPanels(session, card, words, icons, pictures) + rightPanels(session, card, words, look, icons),
         modifier,
-        notice = { if (session.scenes.scene?.frameMissing == true) FramesNotice(actions, it) },
+        notice = { FramesNotice(actions, session.scenes.scene?.frame ?: CardFrame.Own, it) },
     ) {
         if (actions.showingEffects) {
             EffectsDialog(session.pack, onPick = actions::addEffect, onClose = { actions.showingEffects = false })
@@ -41,24 +44,41 @@ fun CardEditorScreen(session: EditorSession, modifier: Modifier = Modifier) {
     }
 }
 
-private fun leftPanels(session: EditorSession, card: PtcgCard, icons: FieldIcons, pictures: ArtPanels): List<PanelSpec> =
-    listOf(PanelSpec(Sections.DESIGN, "Design") { DesignSection(session, card, icons) }) + pictures.of(card) + listOfNotNull(
-        PanelSpec(Sections.VARIATION, "Variation") { VariationRow(session, card, icons) }.takeIf {
-            variations(session.choices, card).size >
-                1
-        },
-    )
+/** This card without its pictures and the numbers under Misc: all that the panels of its design and words show. */
+private fun PtcgCard.words(): PtcgCard = copy(
+    art = emptyList(),
+    misc = misc.copy(
+        frameHue = 0.0,
+        frameSaturation = 1.0,
+        omitFrame = false,
+        stripOpacity = 1.0,
+        stripHue = 0.0,
+        stripSaturation = 1.0,
+        stripBrightness = 1.0,
+        textStyles = emptyMap(),
+    ),
+)
 
-private fun rightPanels(session: EditorSession, card: PtcgCard, look: DesignLook, icons: FieldIcons): List<PanelSpec> {
+private fun leftPanels(session: EditorSession, card: PtcgCard, words: PtcgCard, icons: FieldIcons, pictures: ArtPanels): List<PanelSpec> =
+    listOf(PanelSpec(Sections.DESIGN, "Design") { DesignSection(session, words, card.misc.omitFrame, card.misc.stripOpacity, icons) }) +
+        pictures.of(card) +
+        listOfNotNull(
+            PanelSpec(Sections.VARIATION, "Variation") { VariationRow(session, words, icons) }.takeIf {
+                variations(session.choices, card).size >
+                    1
+            },
+        )
+
+private fun rightPanels(session: EditorSession, card: PtcgCard, words: PtcgCard, look: DesignLook, icons: FieldIcons): List<PanelSpec> {
     val moves = if (card.moves.any { it.kind == MoveKind.ABILITY }) "Abilities and attacks" else "Attacks"
     return listOfNotNull(
-        PanelSpec(Sections.CARD, "Card") { CardSection(session, card, look, icons) },
-        PanelSpec(Sections.MOVES, moves) { MovesSection(session, card, icons) }.takeIf { look.moves || card.moves.isNotEmpty() },
+        PanelSpec(Sections.CARD, "Card") { CardSection(session, words, look, icons) },
+        PanelSpec(Sections.MOVES, moves) { MovesSection(session, words, icons) }.takeIf { look.moves || card.moves.isNotEmpty() },
         PanelSpec(Sections.EFFECT, "Effect") {
-            EffectSection(session, card, look, icons)
+            EffectSection(session, words, look, icons)
         }.takeIf { look.effect || card.effect.isNotEmpty() },
-        PanelSpec(Sections.STATS, "Weakness and retreat") { StatsSection(session, card, look, icons) }.takeIf { hasStats(card, look) },
-        PanelSpec(Sections.INFO, "Small print") { InfoSection(session, card, look, icons) },
+        PanelSpec(Sections.STATS, "Weakness and retreat") { StatsSection(session, words, look, icons) }.takeIf { hasStats(card, look) },
+        PanelSpec(Sections.INFO, "Small print") { InfoSection(session, words, look, icons) },
         PanelSpec(Sections.MISC, "Misc") { MiscSection(session, card, look, icons) },
     )
 }

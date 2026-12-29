@@ -170,6 +170,20 @@ class DesignCatalog(private val root: JsonObject, designRows: List<List<String>>
         return if (forced in designSet || borrowedFrame(forced) != null) forced else normalise(design)
     }
 
+    /** What [design] is drawn as where no card has it ([resolve], [borrowedFrame]), in words; null when it is offered itself. */
+    fun shownFor(design: Design): String? {
+        if (design in designSet) return null
+        val drawn = resolve(design).let { borrowedFrame(it) ?: it }
+        return listOfNotNull(
+            displayName("baseSets", drawn.era),
+            displayName("types", drawn.type),
+            displayName("types", drawn.dualType),
+            displayName("subtypes", drawn.subtype),
+            displayName("variations", drawn.variation),
+            displayName("rarities", drawn.rarity),
+        ).joinToString(", ")
+    }
+
     /** The ids for [card]'s design ([resolve]d) and its marks. */
     fun ids(card: PtcgCard): Ids {
         val d = resolve(card.design)

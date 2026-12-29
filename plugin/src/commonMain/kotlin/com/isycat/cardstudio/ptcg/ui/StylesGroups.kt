@@ -127,15 +127,15 @@ internal fun TextStylesGroup(session: EditorSession, card: PtcgCard) {
         SettingRow("") {
             NumberField(style.shadowBlur ?: 0.0, { v ->
                 change("shadow-blur") { it.copy(shadowBlur = v) }
-            }, Modifier.weight(1f), unit = "px", range = 0.0..MAX_SHADOW)
+            }, 0.0..MAX_SHADOW, Modifier.weight(1f), "px")
             Spacer(Modifier.width(6.dp))
             NumberField(style.shadowX ?: 0.0, { v ->
                 change("shadow-x") { it.copy(shadowX = v) }
-            }, Modifier.weight(1f), unit = "x", range = -MAX_SHADOW..MAX_SHADOW)
+            }, -MAX_SHADOW..MAX_SHADOW, Modifier.weight(1f), "x")
             Spacer(Modifier.width(6.dp))
             NumberField(style.shadowY ?: 0.0, { v ->
                 change("shadow-y") { it.copy(shadowY = v) }
-            }, Modifier.weight(1f), unit = "y", range = -MAX_SHADOW..MAX_SHADOW)
+            }, -MAX_SHADOW..MAX_SHADOW, Modifier.weight(1f), "y")
         }
     }
     if (!style.isEmpty) {

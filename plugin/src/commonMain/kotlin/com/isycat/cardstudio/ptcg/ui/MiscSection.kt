@@ -95,8 +95,8 @@ private fun SymbolsGroup(session: EditorSession, card: PtcgCard, look: DesignLoo
                 NumberField(
                     misc.typeSymbolCount.toDouble(),
                     { v -> session.misc("type-symbol-count") { it.copy(typeSymbolCount = v.toInt()) } },
+                    1.0..maxOf(look.typeSymbolMax, misc.typeSymbolCount).toDouble(),
                     Modifier.width(COUNT_WIDTH).selectsPart("type"),
-                    range = 1.0..maxOf(look.typeSymbolMax, misc.typeSymbolCount).toDouble(),
                 )
             }
         }

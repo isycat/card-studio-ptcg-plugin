@@ -26,7 +26,33 @@ import com.isycat.cardstudio.ptcg.plugin.EditorSession
  * design there's a frame for. Choices with nothing to choose between are left out.
  */
 @Composable
-internal fun DesignSection(session: EditorSession, card: PtcgCard, icons: FieldIcons) {
+internal fun DesignSection(session: EditorSession, card: PtcgCard, omitFrame: Boolean, stripOpacity: Double, icons: FieldIcons) {
+    DesignRows(session, card, icons)
+    // A step of its own in the browser, where laying the whole section out at once holds up the page.
+    LaidOutInTurn { BorderRows(session, omitFrame, stripOpacity) }
+}
+
+/** Whether the card's outer border is printed, and how opaque. */
+@Composable
+private fun BorderRows(session: EditorSession, omitFrame: Boolean, stripOpacity: Double) {
+    SwitchSetting(
+        "Omit frame",
+        omitFrame,
+        hint = "Leaves the outer border round the card's edge unprinted: nothing under it prints there",
+    ) { v ->
+        session.misc("omit-frame") { it.copy(omitFrame = v) }
+    }
+    if (!omitFrame) {
+        val set = { v: Double -> session.misc("strip-opacity") { it.copy(stripOpacity = v) } }
+        SettingRow("Border opacity", menu = backTo("100%") { set(1.0) }) {
+            SliderField(stripOpacity, set, 0.0..1.0, unit = "%", shownScale = PERCENT)
+        }
+        if (stripOpacity < 1.0) SettingHint("Nothing under the border prints there: only the border, this opaque")
+    }
+}
+
+@Composable
+private fun DesignRows(session: EditorSession, card: PtcgCard, icons: FieldIcons) {
     val choices = session.choices
     val design = card.design
     fun pick(field: Field, value: Any?) {
@@ -76,20 +102,6 @@ internal fun DesignSection(session: EditorSession, card: PtcgCard, icons: FieldI
                 "No printed card has this look at this stage, so it's on the ${choices.label(Field.SUBTYPE, frame.subtype)} " +
                     "frame, with the stage and rule box that frame prints.",
             )
-        }
-        SwitchSetting(
-            "Omit frame",
-            card.misc.omitFrame,
-            hint = "Leaves the outer border round the card's edge unprinted: nothing under it prints there",
-        ) { v ->
-            session.misc("omit-frame") { it.copy(omitFrame = v) }
-        }
-        if (!card.misc.omitFrame) {
-            val set = { v: Double -> session.misc("strip-opacity") { it.copy(stripOpacity = v) } }
-            SettingRow("Border opacity", menu = backTo("100%") { set(1.0) }) {
-                SliderField(card.misc.stripOpacity, set, 0.0..1.0, unit = "%", shownScale = PERCENT)
-            }
-            if (card.misc.stripOpacity < 1.0) SettingHint("Nothing under the border prints there: only the border, this opaque")
         }
     }
 }

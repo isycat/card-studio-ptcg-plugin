@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import com.isycat.cardstudio.kit.testing.EditorWindow
+import com.isycat.cardstudio.kit.ui.CardFrame
 import com.isycat.cardstudio.kit.ui.PREVIEW_TAG
 import com.isycat.cardstudio.ptcg.model.Design
 import com.isycat.cardstudio.ptcg.model.Effects
@@ -137,7 +138,7 @@ class EditorTest {
         waitForIdle()
         assertEquals(effect, Effects.of(session.editor.card.art.last().source))
         assertFalse(session.actions.showingEffects)
-        assertFalse(drawn().frameMissing)
+        assertFalse(drawn().frame is CardFrame.Missing)
     }
 
     @Test
@@ -208,7 +209,10 @@ class EditorTest {
     @Test
     fun `without frames the editor says so and asks for their directory`() = TestCards.basic.inEditor { session ->
         assertNotNull(session.scenes.scene)
-        assertEquals(session.scenes.scene!!.frameMissing, onAllNodesWithText("Frames directory…").fetchSemanticsNodes().isNotEmpty())
+        assertEquals(
+            session.scenes.scene!!.frame is CardFrame.Missing,
+            onAllNodesWithText("Frames directory…").fetchSemanticsNodes().isNotEmpty(),
+        )
         screenshot("no-frames")
     }
 

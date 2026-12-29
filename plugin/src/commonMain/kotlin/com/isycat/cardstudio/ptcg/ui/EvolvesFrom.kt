@@ -18,8 +18,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.isycat.cardstudio.kit.ui.GroupTitle
-import com.isycat.cardstudio.kit.ui.NumberField
 import com.isycat.cardstudio.kit.ui.PanelField
+import com.isycat.cardstudio.kit.ui.PlaceRow
 import com.isycat.cardstudio.kit.ui.SettingHint
 import com.isycat.cardstudio.kit.ui.SettingRow
 import com.isycat.cardstudio.kit.ui.SliderField
@@ -178,16 +178,8 @@ private fun OwnPictureButtons(session: EditorSession, own: ArtLayer, choose: () 
 private fun OwnPicturePlace(own: ArtLayer, change: (property: String, (ArtLayer) -> ArtLayer) -> Unit) {
     val scale = { v: Double -> change("scale") { it.copy(scale = v) } }
     SettingRow("Size", menu = backTo("100%") { scale(1.0) }) { SliderField(own.scale, scale, SCALES, unit = "%", shownScale = PERCENT) }
-    SettingRow("Across") {
-        NumberField(own.x * PERCENT, { v ->
-            change("x") { it.copy(x = v / PERCENT) }
-        }, Modifier.weight(1f), "%", decimals = 1, axis = Ditto.colors.axisX)
-    }
-    SettingRow("Down") {
-        NumberField(own.y * PERCENT, { v ->
-            change("y") { it.copy(y = v / PERCENT) }
-        }, Modifier.weight(1f), "%", decimals = 1, axis = Ditto.colors.axisY)
-    }
+    PlaceRow("Across", own.x, Ditto.colors.axisX) { v -> change("x") { it.copy(x = v) } }
+    PlaceRow("Down", own.y, Ditto.colors.axisY) { v -> change("y") { it.copy(y = v) } }
 }
 
 private const val OFFERS = 8

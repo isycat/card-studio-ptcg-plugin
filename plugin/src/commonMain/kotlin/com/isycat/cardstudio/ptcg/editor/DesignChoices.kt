@@ -4,6 +4,7 @@ import com.isycat.cardstudio.ptcg.model.CardKind
 import com.isycat.cardstudio.ptcg.model.Design
 import com.isycat.cardstudio.ptcg.model.PtcgCard
 import com.isycat.cardstudio.ptcg.render.layout.DesignCatalog
+import kotlin.concurrent.Volatile
 
 /**
  * The design pickers' choices, from the designs the catalogue offers. The choices form a cascade, in the order the
@@ -29,6 +30,16 @@ class DesignChoices(val catalog: DesignCatalog = DesignCatalog.bundled) {
 
     /** The values [field] can take for [design]: those of the designs that match it in every field above [field]. */
     fun options(design: Design, field: Field): List<Any?> {
+        val (of, before) = offered
+        val known = if (of == design) before else emptyMap()
+        return known[field] ?: found(design, field).also { offered = design to known + (field to it) }
+    }
+
+    // What was found for the design asked about last: the panel asks for the same again at every change of the card.
+    @Volatile
+    private var offered: Pair<Design?, Map<Field, List<Any?>>> = null to emptyMap()
+
+    private fun found(design: Design, field: Field): List<Any?> {
         // A look is offered when the era has it for the type at any stage (a rarity, with the chosen variation).
         val above = when (field) {
             Field.VARIATION -> LOOK_BASIS
