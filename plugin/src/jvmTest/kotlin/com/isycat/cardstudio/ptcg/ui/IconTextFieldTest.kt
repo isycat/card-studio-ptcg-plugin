@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
@@ -34,7 +34,7 @@ class IconTextFieldTest {
                 }, FieldIcons.DRAWN, Modifier.testTag("field"))
             }
         }
-        val field = onNodeWithTag("field")
+        val field = onNode(hasSetTextAction())
         field.performClick()
         field.performTextInputSelection(TextRange(text.length))
         "[ex] Ball [P]".forEach { c ->

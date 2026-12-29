@@ -8,7 +8,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -176,7 +175,7 @@ class EditorTest {
             waitForIdle()
             onAllNodes(hasSetTextAction() and isFocused()).onFirst().performTextReplacement("Lamp")
             screenshot("evolves-from")
-            onNodeWithText("#0608").performClick()
+            onNodeWithText("Lampent").performClick()
             waitForIdle()
             assertEquals("lampent", session.editor.card.evolvesFromPokemon)
             assertEquals("Lampent", session.editor.card.evolvesFrom)
@@ -229,7 +228,7 @@ class EditorTest {
     }
 
     private fun EditorWindow<*, *>.openMisc() {
-        onAllNodesWithContentDescription("Open").onLast().performClick()
+        onNodeWithContentDescription("Misc").performClick()
         waitForIdle()
     }
 

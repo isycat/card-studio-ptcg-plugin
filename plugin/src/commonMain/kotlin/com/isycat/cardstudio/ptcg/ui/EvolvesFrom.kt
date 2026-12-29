@@ -6,16 +6,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.isycat.cardstudio.kit.ui.GroupTitle
 import com.isycat.cardstudio.kit.ui.PanelField
@@ -25,14 +20,11 @@ import com.isycat.cardstudio.kit.ui.SettingRow
 import com.isycat.cardstudio.kit.ui.SliderField
 import com.isycat.cardstudio.kit.ui.SmallIconButton
 import com.isycat.cardstudio.kit.ui.SmallTextButton
-import com.isycat.cardstudio.kit.ui.Suggestion
-import com.isycat.cardstudio.kit.ui.SuggestionKey
-import com.isycat.cardstudio.kit.ui.SuggestionMenu
 import com.isycat.cardstudio.kit.ui.backTo
 import com.isycat.cardstudio.kit.ui.partArea
 import com.isycat.cardstudio.kit.ui.partField
 import com.isycat.cardstudio.kit.ui.pictureFileMenu
-import com.isycat.cardstudio.kit.ui.suggestionKey
+import com.isycat.cardstudio.kit.ui.rememberPicturePainters
 import com.isycat.cardstudio.ptcg.model.ArtLayer
 import com.isycat.cardstudio.ptcg.model.Markup
 import com.isycat.cardstudio.ptcg.model.Pokedex
@@ -41,72 +33,38 @@ import com.isycat.cardstudio.ptcg.plugin.EditorSession
 import com.isycat.compose.ditto.Ditto
 import com.isycat.compose.ditto.DittoIcons
 import com.isycat.compose.ditto.Menu
+import com.isycat.compose.ditto.Suggestion
 import com.isycat.compose.ditto.Text
 
 /**
  * The Pokémon this one evolves from. Any name can be typed; while it's typed, the Pokémon whose names fit are offered
- * with their pictures, and taking one ties the card to that Pokémon's official artwork (each form apart, so Alolan
- * Raichu has its own). Up and Down move through the offers, Enter or a click takes one, Escape puts them away. The
- * field shows the picture the card will use at its end.
+ * with their pictures and numbers, and one named whole ties the card to that Pokémon's official artwork (each form apart, so Alolan
+ * Raichu has its own). The field shows the picture the card will use at its end.
  */
 @Composable
 internal fun EvolvesFromField(session: EditorSession, card: PtcgCard, printed: Boolean, pictured: Boolean) {
     val editor = session.editor
-    var focused by remember { mutableStateOf(false) }
-    var dismissed by remember { mutableStateOf(false) }
-    var highlighted by remember { mutableIntStateOf(0) }
-    var width by remember { mutableIntStateOf(0) }
     val text = card.evolvesFrom
-    val chosen = card.evolvesFromEntry
-    val found = remember(text) { Pokedex.search(Markup.plainText(text), OFFERS) }
-    val entries = found.takeUnless { !focused || dismissed || (it.size == 1 && it[0] == chosen) }.orEmpty()
-    val offers = entries.map { Suggestion(it.name, text.indices, "#" + it.dex.toString().padStart(4, '0')) }
-    val current = highlighted.coerceIn(0, (offers.size - 1).coerceAtLeast(0))
-
-    fun take(offer: Suggestion) {
-        val entry = entries[offers.indexOf(offer)]
-        editor.edit(name = "Change evolves from") { it.copy(evolvesFrom = entry.name, evolvesFromPokemon = entry.id) }
-        dismissed = true
-    }
-
+    val pictures = rememberPicturePainters(session.art, session.scenes.dispatcher)
     SettingRow("Evolves from") {
-        Box(Modifier.weight(1f).onSizeChanged { width = it.width }) {
-            PanelField(
-                text,
-                { v ->
-                    dismissed = false
-                    highlighted = 0
-                    editor.edit("evolves-from") { it.copy(evolvesFrom = v, evolvesFromPokemon = null) }
-                },
-                Modifier
-                    .fillMaxWidth()
-                    .partField("evolves-from")
-                    .onFocusChanged { focused = it.hasFocus }
-                    .onPreviewKeyEvent { event ->
-                        when (val key = suggestionKey(event, offers.size, current)) {
-                            is SuggestionKey.Move -> highlighted = key.to
-                            SuggestionKey.Accept -> take(offers[current])
-                            SuggestionKey.Close -> dismissed = true
-                            null -> return@onPreviewKeyEvent false
-                        }
-                        true
-                    },
-                placeholder = "e.g. Lampent",
-                trailing = {
-                    if (pictured) card.evolvesFromPicture?.let { Thumbnail(session, it.source, TRAILING_THUMB) }
-                },
-            )
-            SuggestionMenu(offers, current, with(LocalDensity.current) { width.toDp() }, ::take, { dismissed = true }) { offer ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Thumbnail(session, entries[offers.indexOf(offer)].source, OFFER_THUMB)
-                    Text(offer.text)
+        PanelField(
+            text,
+            { v -> editor.edit("evolves-from") { it.copy(evolvesFrom = v, evolvesFromPokemon = Pokedex.named(v)?.id) } },
+            Modifier.weight(1f).partField("evolves-from"),
+            placeholder = "e.g. Lampent",
+            suggest = { typed ->
+                Pokedex.search(Markup.plainText(typed), OFFERS).map {
+                    Suggestion(it.name, "#" + it.dex.toString().padStart(4, '0'), picture = pictures.of(it.source))
                 }
-            }
-        }
+            },
+            trailing = {
+                if (pictured) card.evolvesFromPicture?.let { Thumbnail(session, it.source, TRAILING_THUMB) }
+            },
+        )
     }
     when {
         !printed -> SettingHint(NOT_PRINTED)
-        pictured && text.isNotBlank() && chosen == null && card.evolvesFromArt == null ->
+        pictured && text.isNotBlank() && card.evolvesFromEntry == null && card.evolvesFromArt == null ->
             SettingHint("No Pokémon has this name, so there's no picture. Choose your own in Misc.")
     }
 }
@@ -183,7 +141,6 @@ private fun OwnPicturePlace(own: ArtLayer, change: (property: String, (ArtLayer)
 }
 
 private const val OFFERS = 8
-private val OFFER_THUMB = 24.dp
 private val TRAILING_THUMB = 20.dp
 private val MISC_THUMB = 32.dp
 private val SCALES = 0.2..3.0

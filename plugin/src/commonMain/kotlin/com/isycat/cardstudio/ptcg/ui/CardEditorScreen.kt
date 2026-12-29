@@ -28,13 +28,17 @@ fun CardEditorScreen(session: EditorSession, modifier: Modifier = Modifier) {
     LaunchedEffect(session) { session.scenes.follow({ editor.card }, { session.art.version to arrivals }) }
     val card = editor.card
     val words = rememberPart(card.words())
-    val icons = FieldIcons.remember(words, session.pack)
-    val look = remember(words) { DesignLook.of(words, session.catalog) }
+    // The numbers on the card are in the Card panel only: a step of dragging one composes no other.
+    val rest = rememberPart(words.copy(hp = ""))
+    val other = rememberPart(card.copy(hp = ""))
+    val icons = FieldIcons.remember(rest, session.pack)
+    val look = remember(rest) { DesignLook.of(rest, session.catalog) }
     val pictures = remember(session) { ArtPanels(session) }
     CardEditorScreen(
         session,
         remember(session, look, icons) { cardView(session, look, icons) },
-        leftPanels(session, card, words, icons, pictures) + rightPanels(session, card, words, look, icons),
+        leftPanels(session, other, rest, icons, pictures) + rightPanels(session, words, rest, look, icons) +
+            PanelSpec(Sections.MISC, "Misc") { MiscSection(session, other, look, icons) },
         modifier,
         notice = { FramesNotice(actions, session.scenes.scene?.frame ?: CardFrame.Own, it) },
     ) {
@@ -69,16 +73,15 @@ private fun leftPanels(session: EditorSession, card: PtcgCard, words: PtcgCard, 
             },
         )
 
-private fun rightPanels(session: EditorSession, card: PtcgCard, words: PtcgCard, look: DesignLook, icons: FieldIcons): List<PanelSpec> {
-    val moves = if (card.moves.any { it.kind == MoveKind.ABILITY }) "Abilities and attacks" else "Attacks"
+private fun rightPanels(session: EditorSession, words: PtcgCard, rest: PtcgCard, look: DesignLook, icons: FieldIcons): List<PanelSpec> {
+    val moves = if (rest.moves.any { it.kind == MoveKind.ABILITY }) "Abilities and attacks" else "Attacks"
     return listOfNotNull(
         PanelSpec(Sections.CARD, "Card") { CardSection(session, words, look, icons) },
-        PanelSpec(Sections.MOVES, moves) { MovesSection(session, words, icons) }.takeIf { look.moves || card.moves.isNotEmpty() },
+        PanelSpec(Sections.MOVES, moves) { MovesSection(session, rest, icons) }.takeIf { look.moves || rest.moves.isNotEmpty() },
         PanelSpec(Sections.EFFECT, "Effect") {
-            EffectSection(session, words, look, icons)
-        }.takeIf { look.effect || card.effect.isNotEmpty() },
-        PanelSpec(Sections.STATS, "Weakness and retreat") { StatsSection(session, words, look, icons) }.takeIf { hasStats(card, look) },
-        PanelSpec(Sections.INFO, "Small print") { InfoSection(session, words, look, icons) },
-        PanelSpec(Sections.MISC, "Misc") { MiscSection(session, card, look, icons) },
+            EffectSection(session, rest, look, icons)
+        }.takeIf { look.effect || rest.effect.isNotEmpty() },
+        PanelSpec(Sections.STATS, "Weakness and retreat") { StatsSection(session, rest, look, icons) }.takeIf { hasStats(rest, look) },
+        PanelSpec(Sections.INFO, "Small print") { InfoSection(session, rest, look, icons) },
     )
 }

@@ -42,7 +42,7 @@ fun TypesField(
     modifier: Modifier = Modifier,
     placeholder: String? = null,
     codes: Boolean = false,
-    printed: (String, Int) -> Char = { text, i -> text[i] },
+    printed: ((String, Int) -> Char)? = null,
 ) {
     var typed by remember { mutableStateOf<String?>(null) }
     val shown = typed?.takeIf { normalise(it) == normalise(value) } ?: value

@@ -297,7 +297,7 @@ private fun FrameGroup(session: EditorSession, card: PtcgCard) {
     SettingRow("Background") {
         ColorField(misc.background, { v ->
             session.misc("background") { it.copy(background = v) }
-        }, Modifier.weight(1f), emptyLabel = "None, see-through")
+        }, Modifier.weight(1f), emptyLabel = "See-through")
     }
     SwitchSetting("Leave out the frame", misc.hideFrame, hint = "For artwork that brings its own") { v ->
         session.misc("hide-frame") { it.copy(hideFrame = v) }
