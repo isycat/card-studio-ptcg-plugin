@@ -23,6 +23,7 @@ object Parts : PartMap {
     override fun sectionOf(part: String): String = when {
         part.startsWith("move:") -> Sections.MOVES
         part.startsWith("art:") -> Sections.ART
+        part.startsWith("name:") -> Sections.CARD
         else ->
             when (part) {
                 "frame", "type", "rarity" -> Sections.DESIGN

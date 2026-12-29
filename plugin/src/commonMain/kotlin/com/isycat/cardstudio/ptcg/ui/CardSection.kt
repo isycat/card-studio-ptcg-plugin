@@ -15,9 +15,13 @@ import com.isycat.cardstudio.ptcg.plugin.EditorSession
 import com.isycat.compose.ditto.Choice
 import com.isycat.compose.ditto.SegmentedToggles
 
-/** The top of the card: its name, HP, what it evolves from, and the lines around them. */
+/** Whether [card] has more to its name than the name: a prefix, suffix or level that its design prints or it has. */
+internal fun hasNameParts(card: PtcgCard, look: DesignLook): Boolean =
+    look.prefix || look.suffix || look.level || listOf(card.prefix, card.suffix, card.level).any { it.isNotEmpty() }
+
+/** The card's name, and the words its design prints before and after it. */
 @Composable
-internal fun CardSection(session: EditorSession, card: PtcgCard, look: DesignLook, icons: FieldIcons) {
+internal fun NameRows(session: EditorSession, card: PtcgCard, look: DesignLook, icons: FieldIcons) {
     val editor = session.editor
     LabelledText("Name", "name", card.name, true, icons, placeholder = "e.g. Mewtwo [ex]") { v ->
         editor.edit("name") { it.copy(name = v) }
@@ -25,11 +29,10 @@ internal fun CardSection(session: EditorSession, card: PtcgCard, look: DesignLoo
     if (look.prefix || card.prefix.isNotEmpty()) {
         LabelledText(
             "Prefix",
-            "name",
+            "name:prefix",
             card.prefix,
             look.prefix,
             icons,
-            field = "name:prefix",
             symbols = false,
             placeholder = "e.g. Lotte's",
         ) { v ->
@@ -37,7 +40,7 @@ internal fun CardSection(session: EditorSession, card: PtcgCard, look: DesignLoo
         }
     }
     if (look.suffix || card.suffix.isNotEmpty()) {
-        LabelledText("Suffix", "name", card.suffix, look.suffix, icons, field = "name:suffix", symbols = false) { v ->
+        LabelledText("Suffix", "name:suffix", card.suffix, look.suffix, icons, symbols = false) { v ->
             editor.edit("suffix") { it.copy(suffix = v) }
         }
     }
@@ -45,10 +48,17 @@ internal fun CardSection(session: EditorSession, card: PtcgCard, look: DesignLoo
         SettingRow("Level") {
             PanelField(card.level, { v ->
                 editor.edit("level") { it.copy(level = v) }
-            }, Modifier.weight(1f).partField("name", "name:level"), placeholder = "e.g. 76")
+            }, Modifier.weight(1f).partField("name:level"), placeholder = "e.g. 76")
         }
         if (!look.level) SettingHint(NOT_PRINTED)
     }
+}
+
+/** The top of the card: its name, HP, what it evolves from, and the lines around them. */
+@Composable
+internal fun CardSection(session: EditorSession, card: PtcgCard, look: DesignLook, icons: FieldIcons) {
+    val editor = session.editor
+    NameRows(session, card, look, icons)
     if (look.hp || card.hp.isNotEmpty()) {
         SettingRow("HP") {
             PanelField(card.hp, { v ->

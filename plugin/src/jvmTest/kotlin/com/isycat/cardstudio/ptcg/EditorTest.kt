@@ -26,6 +26,7 @@ import com.isycat.cardstudio.ptcg.model.Effects
 import com.isycat.cardstudio.ptcg.model.Misc
 import com.isycat.cardstudio.ptcg.model.TypedAmount
 import com.isycat.cardstudio.ptcg.plugin.EditorSession
+import com.isycat.cardstudio.ptcg.ui.Sections
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -37,6 +38,25 @@ import kotlin.test.assertTrue
 class EditorTest {
     @Test
     fun `Tab hides the panels after a click on the card, and F6 goes round them`() = TestCards.ex.inEditor { checkPanelKeys() }
+
+    @Test
+    fun `panels hidden for want of room come back with a wider window, and a button shows hidden ones`() =
+        TestCards.ex.inEditor(opensAt = 800) {
+            checkPanelRoom()
+        }
+
+    @Test
+    fun `Tab after a field edited on the card goes to the next one, and hiding the panels doesn't move the card`() =
+        TestCards.ex.inEditor { checkTabAfterField("name") }
+
+    @Test
+    fun `Tab goes round the fields of the panels`() = TestCards.ex.inEditor { checkTabInPanels("Name") }
+
+    @Test
+    fun `Escape puts back what the name said`() = TestCards.ex.inEditor { checkEscape("Name") }
+
+    @Test
+    fun `the edge of a floating panel leaves the columns as wide as they are`() = TestCards.ex.inEditor { checkFloatingEdge(Sections.CARD) }
 
     @Test
     fun `a double click on a printed field gives its editor the keyboard`() = TestCards.ex.inEditor { checkDoubleClick("name") }
@@ -127,9 +147,101 @@ class EditorTest {
 
     @Test
     fun `the border strip has its settings on the card`() = TestCards.fullArt.inEditor {
-        clickOnCard("strip:left")
+        clickOnCard("strip")
         screenshot("on-card-strip")
         for (label in listOf("Opacity", "Brightness")) onNodeWithText(label, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `the border is one area, pointed at from any side`() = TestCards.fullArt.inEditor { session ->
+        val card = drawn().scene
+        val (w, h) = card.size.width to card.size.height
+        for ((name, at) in listOf("bottom" to Offset(w / 4, h - 4f), "side" to Offset(4f, h / 2))) {
+            onNodeWithTag(PREVIEW_TAG).performMouseInput { moveTo(session.view.run { origin + at * scale }) }
+            waitForIdle()
+            screenshot("border-pointed-at-$name")
+            clickAt(at)
+            assertEquals("strip", session.editor.onCard.field)
+            session.editor.onCard.close()
+            session.editor.pick(null)
+        }
+    }
+
+    @Test
+    fun `a click on the prefix, name or suffix puts the caret in its row`() = TestCards.owned.inEditor { session ->
+        val words = listOf("name:prefix" to "Lotte's", "name" to "Isycat", "name:suffix" to "Star")
+        for ((field, text) in words) {
+            clickOnCard(field)
+            assertEquals(field, session.editor.onCard.field)
+            assertEquals(text, typing())
+            screenshot("on-card-${field.replace(':', '-')}")
+        }
+        // From the last row to the next field of the card, and back.
+        clickOnCard("name:prefix")
+        assertEquals("Lotte's", typing())
+        tab()
+        assertEquals("name:suffix" to "Star", session.editor.onCard.field to typing())
+        tab()
+        assertEquals("hp" to "230", session.editor.onCard.field to typing())
+        tab(back = true)
+        assertEquals("name:suffix" to "Star", session.editor.onCard.field to typing())
+        tab(back = true)
+        tab(back = true)
+        assertEquals("name" to "Isycat", session.editor.onCard.field to typing())
+    }
+
+    @Test
+    fun `an empty prefix is reached from the name`() = TestCards.owned.copy(prefix = "").inEditor { session ->
+        clickOnCard("name")
+        tab()
+        assertEquals("name:prefix" to "", session.editor.onCard.field to typing())
+        onAllNodes(hasSetTextAction() and isFocused()).onFirst().performTextReplacement("Lotte's")
+        drawn()
+        assertEquals("Lotte's", session.editor.card.prefix)
+        assertNotNull(drawn().scene.hits.of("name:prefix"))
+    }
+
+    @Test
+    fun `Tab goes to a card number's total, then to the next field, and through the border's settings`() =
+        TestCards.fullArt.inEditor { session ->
+            clickOnCard("number")
+            assertEquals("6", typing())
+            tab()
+            assertEquals("number" to "120", session.editor.onCard.field to typing())
+            tab()
+            assertTrue(session.editor.onCard.field != "number")
+            session.editor.onCard.close()
+            clickOnCard("strip")
+            var controls = 1
+            while (session.editor.onCard.field == "strip" && controls < MOST_TABS) {
+                tab()
+                controls++
+            }
+            assertTrue(controls in STRIP_CONTROLS until MOST_TABS, "$controls controls in the border's editor")
+            session.editor.onCard.close()
+            clickOnCard("strip")
+            tab(back = true)
+            assertEquals("copyright", session.editor.onCard.field)
+            tab()
+            assertEquals("strip", session.editor.onCard.field)
+        }
+
+    @Test
+    fun `the rule box is edited apart from the effect`() {
+        TestCards.supporter.inEditor { session ->
+            opensEach("rule", "effect")
+            clickOnCard("rule")
+            screenshot("on-card-rule")
+            onAllNodesWithText("Own text").onFirst().performClick()
+            waitForIdle()
+            assertFalse(session.editor.card.misc.rule.isNullOrEmpty())
+        }
+        TestCards.supporter.copy(effect = "").inEditor { session ->
+            opensEach("rule")
+            val effect = checkNotNull(drawn().scene.hits.of("effect"))
+            clickAt(Offset(effect.left + 4f, effect.bottom - 4f))
+            assertEquals("effect", session.editor.onCard.field)
+        }
     }
 
     @Test
@@ -137,9 +249,9 @@ class EditorTest {
         val off = TestCards.fullArt.copy(info = TestCards.fullArt.info.copy(hideCopyright = true))
         off.inEditor { session ->
             clickOnCard("copyright")
-            // The panel has the same button, scrolled out of sight here.
-            val shown = SemanticsMatcher("is in sight") { !it.boundsInRoot.isEmpty }
-            onNode(hasContentDescription("Print the copyright line") and shown).performClick()
+            // The panel has the same button.
+            val left = SemanticsMatcher("is on the card") { it.boundsInRoot.right < PANELS_FROM }
+            onNode(hasContentDescription("Print the copyright line") and left).performClick()
             waitForIdle()
             assertFalse(session.editor.card.info.hideCopyright)
         }
@@ -261,6 +373,13 @@ class EditorTest {
 
     private companion object {
         const val DRAG_STEPS = 4
+
+        /** Where the panels at the right begin in the window. */
+        const val PANELS_FROM = 1060f
+        const val MOST_TABS = 20
+
+        /** The border's sliders and switches. */
+        const val STRIP_CONTROLS = 5
         const val DRAG_STEP = 10f
         const val LONG_STEP = 60f
     }

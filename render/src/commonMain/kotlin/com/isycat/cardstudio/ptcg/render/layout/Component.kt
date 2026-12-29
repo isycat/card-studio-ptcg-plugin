@@ -73,6 +73,9 @@ abstract class Component(name: String, styles: Styles, protected val viewer: Car
      */
     open fun slot(): Rect? = if (isVisible && !(hidesOnHiddenStyles && styles.isHidden)) slotOf(styles) else null
 
+    /** The pieces of the part that are edited apart, each where it's printed; empty where the part is edited as one. */
+    open fun pieces(): List<CardStage.Piece> = emptyList()
+
     /**
      * The box [s] lays a part out in: from its left ([x]) or right edge, or centred, and its top or its bottom, as wide as
      * its width, its widest or its size (or [EMPTY_WIDTH]), as tall as its height, its size or a line of its font.

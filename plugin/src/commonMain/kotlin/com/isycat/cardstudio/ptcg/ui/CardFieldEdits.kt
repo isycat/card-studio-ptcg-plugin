@@ -41,16 +41,16 @@ import com.isycat.cardstudio.ptcg.plugin.EditorSession
  */
 internal fun editsOnCard(card: PtcgCard, field: String): Boolean {
     movePart(field)?.let { (index, part) -> return card.moves.getOrNull(index) != null && part in MOVE_FIELDS }
-    return field in CARD_FIELDS || field.substringBefore(':') == STRIP
+    return field in CARD_FIELDS || field.startsWith(NAME_PART)
 }
 
-// The frame's outer border strip: the renderer's hit map has a box a side (`strip:left` and the rest), each this part.
-private const val STRIP = "strip"
+// The words round the name (`name:prefix`, `name:suffix`, `name:level`) and its symbols, which the name's editor edits.
+private const val NAME_PART = "name:"
 
 /** The card's fields that are edited where they're printed, top to bottom; the moves have [MOVE_FIELDS] of their own. */
 private val CARD_FIELDS =
     setOf(
-        "name", "hp", "evolves-from", "tag", "dex", "battle-styles", "type", "effect", "weakness", "resistance",
+        "strip", "name", "hp", "evolves-from", "tag", "dex", "battle-styles", "type", "effect", "rule", "weakness", "resistance",
         "retreat", "illustrator", "regulation", "set", "number", "rarity", "flavor", "copyright",
     )
 
@@ -66,9 +66,11 @@ internal class CardFieldEdits(private val session: EditorSession, private val lo
 
     override fun edits(field: String): Boolean = editsOnCard(card, field)
 
+    /** The name and the words round it are edited together. */
+    override fun editorOf(field: String): String = if (field.startsWith(NAME_PART)) "name" else field
+
     /** The part a field belongs to: a move's field is the move's, and everything else is its own. */
-    override fun partOf(field: String): String =
-        if (field.startsWith("move:")) field.split(':').take(2).joinToString(":") else field.substringBefore(':')
+    override fun partOf(field: String): String = if (field.startsWith("move:")) field.split(':').take(2).joinToString(":") else field
 
     /** Tab stops at each field edited on the card, except a move's whole box where its name has a box of its own. */
     override fun stopsAt(field: CardHitMap.Field, hits: CardHitMap): Boolean {
@@ -86,12 +88,19 @@ internal class CardFieldEdits(private val session: EditorSession, private val lo
         val editor = session.editor
         if (!editsOnCard(card, field)) return null
         movePart(field)?.let { (index, part) -> return move(index, part, onClose) }
-        // The strip's four sides (strip:left and the rest) open the one panel.
-        return when (if (field.substringBefore(':') == STRIP) STRIP else field) {
-            STRIP -> panel("Border strip", 340.dp, hint = null) { StripFields(session, card, look) }
+        return when (editorOf(field)) {
+            "strip" -> panel("Border strip", 340.dp, hint = null) { StripFields(session, card, look) }
             "name" ->
-                panel("Name", 320.dp) {
-                    IconTextField(card.name, { v -> editor.edit("name") { it.copy(name = v) } }, icons, fills(), onSubmit = onClose)
+                if (hasNameParts(card, look)) {
+                    panel("Name", 360.dp) { NameRows(session, card, look, icons) }
+                } else {
+                    panel("Name", 320.dp) {
+                        IconTextField(card.name, { v -> editor.edit("name") { it.copy(name = v) } }, icons, fills(), onSubmit = onClose)
+                    }
+                }
+            "rule" ->
+                panel("Rule box", 400.dp, hint = OnCardEdit.ESCAPE_FINISHES.takeUnless { card.misc.rule.isNullOrEmpty() }) {
+                    Unlabelled { RuleBoxRows(session, card.misc, icons) }
                 }
             "hp" ->
                 panel("HP", 180.dp) {

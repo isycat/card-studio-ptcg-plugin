@@ -15,6 +15,7 @@ import com.isycat.cardstudio.kit.pictures.alphaOf
 import com.isycat.cardstudio.kit.pictures.pictureName
 import com.isycat.cardstudio.ptcg.model.ArtPlacement
 import com.isycat.cardstudio.ptcg.model.CardElement
+import com.isycat.cardstudio.ptcg.model.CardKind
 import com.isycat.cardstudio.ptcg.model.LayerTags
 import com.isycat.cardstudio.ptcg.model.PtcgCard
 import com.isycat.cardstudio.ptcg.render.konva.Css
@@ -29,8 +30,6 @@ import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.ClipMode
 import org.jetbrains.skia.ColorFilter
 import org.jetbrains.skia.Path
-import kotlin.math.ceil
-import kotlin.math.floor
 import org.jetbrains.skia.Paint as SkiaPaint
 import org.jetbrains.skia.Rect as SkiaRect
 
@@ -50,17 +49,15 @@ class CardScene(
     // Draws the border strip's coverage at the card's size, when the strip is left out or less than opaque: every part
     // under the strip is erased there, so the border prints the strip alone ([Part.underBorder]). Null otherwise.
     private val border: ((Canvas) -> Unit)? = null,
-    // The fields whose ink is known without drawing them.
-    knownInks: Map<String, Rect> = emptyMap(),
 ) {
-    // Each field's ink, once it's known or been asked for (null when it draws nothing).
-    private val inks = HashMap<String, Rect?>(knownInks)
+    // Each field's ink, once it's been asked for (null when it draws nothing).
+    private val inks = HashMap<String, Rect?>()
 
     /**
      * Exactly where field [id] is printed: the box round the ink it draws (its letters and symbols, with their outlines
      * and shadows), in card units, on the card. It's what the preview outlines, so the outline sits on the field's own
      * print rather than on the box its text was laid out in (taller than its letters, and wider where it's aligned).
-     * Null when the field draws nothing yet (a blank name), or isn't on the card. Worked out the first time it's asked
+     * Null when the field draws nothing yet (a blank name), is the border strip, or isn't on the card. Worked out the first time it's asked
      * for, by drawing the field on its own: ask from one thread, the preview's.
      */
     fun inkOf(id: String): Rect? {
@@ -238,15 +235,13 @@ class CardScene(
     fun partAt(point: Offset): Part? = parts.filter { it.bounds.contains(point) }.minByOrNull { it.bounds.width * it.bounds.height }
 
     /** Every part drawn for [key] (a part's key, or an element's id for all of its parts), merged into one box. */
-    fun boundsOf(key: String): Rect? = parts.filter { it.key == key || it.element.id == key }.map { it.bounds }
-        .reduceOrNull { a, b -> Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom)) }
+    fun boundsOf(key: String): Rect? = merged(parts.filter { it.key == key || it.element.id == key }.map { it.bounds })
 
     /** Lays out [card]'s [stage] as parts, bottom to top, and notes where each field is printed. */
     private class Builder(private val card: PtcgCard, private val stage: CardStage) {
         private val parts = mutableListOf<Part>()
         private val hits = CardHitMap.Builder()
         private val drawings = mutableMapOf<String, (Canvas) -> Unit>()
-        private val knownInks = mutableMapOf<String, Rect>()
         private val full = Rect(0f, 0f, stage.width.toFloat(), stage.height.toFloat())
 
         fun build(): CardScene {
@@ -263,7 +258,7 @@ class CardScene(
             stripHits()
             val outline = stage.frameLayers?.outline?.let { node -> { c: Canvas -> node.draw(c) } }
             val size = Size(stage.width.toFloat(), stage.height.toFloat())
-            return CardScene(size, parts, hits.build(), drawings.toMap(), outline, borderCoverage(), knownInks.toMap())
+            return CardScene(size, parts, hits.build(), drawings.toMap(), outline, borderCoverage())
         }
 
         // Whether the border strip is left out or see-through, so that what's under it is erased there ([drawParts]).
@@ -378,38 +373,16 @@ class CardScene(
             }
         }
 
-        // The frame's outer border strip, edited where it's printed: a box along each side ([STRIP_FIELD]:left, top,
-        // right, bottom), as deep as the strip reaches in from that side ([stripDepths]). Its ink is the strip itself,
-        // so the outline follows the strip. Noted last: every field printed on the strip is smaller and wins there. Kept
-        // with the strip left out, so it can be clicked to put it back.
+        // The frame's outer border strip, edited where it's printed: a ring ([STRIP_FIELD]) as deep on each side as the strip
+        // reaches in from it ([stripDepths]). Every field printed on the strip wins there. Kept with the strip left out, so it
+        // can be clicked to put it back.
         private fun stripHits() {
-            val strip = stage.frameLayers?.strip ?: return
-            val image = strip.image ?: return
+            val image = stage.frameLayers?.strip?.image ?: return
             val depths = stripDepths(image) ?: return
             val scale = full.width / image.width
             val (left, top, right, bottom) = depths.map { it * scale }
-            val boxes = listOf(
-                "left" to Rect(0f, 0f, left, full.height),
-                "top" to Rect(0f, 0f, full.width, top),
-                "right" to Rect(full.width - right, 0f, full.width, full.height),
-                "bottom" to Rect(0f, full.height - bottom, full.width, full.height),
-            )
-            val allRound = strip.opacity >= 1.0 && minOf(left, top, minOf(right, bottom)) >= 1f
-            for ((side, box) in boxes) {
-                hit("$STRIP_FIELD:$side", STRIP_LABEL, box) { c -> strip.draw(c) }
-                if (allRound) filledArea(image, box)?.let { knownInks["$STRIP_FIELD:$side"] = it }
-            }
-        }
-
-        // The ink of a strip [image] that goes all round the card, looked for from [box] ([inkArea]): all of the area, once
-        // that reaches past the card's rounded corners, or null when it doesn't. Drawing the strip to find that takes the
-        // UI thread some 100 ms in the browser, scaled down from four times the size.
-        private fun filledArea(image: org.jetbrains.skia.Image, box: Rect): Rect? {
-            val area = inkArea(box, full)
-            val pixels = image.width / full.width
-            val line = (area.height * pixels).toInt() - 1
-            val pastCorners = FrameCorners.outline(image).all { it != null && it[line.coerceIn(it.indices)] < pixels }
-            return Rect(floor(area.left), floor(area.top), ceil(area.right), ceil(area.bottom)).takeIf { pastCorners }
+            val inner = CardHitMap.Box(left, top, full.width - right, full.height - bottom)
+            hits.add(CardHitMap.Field(STRIP_FIELD, STRIP_LABEL, 0f, 0f, full.width, full.height, inner))
         }
 
         // Everything the frame prints over its fill (its bars, lines, labels, boxes, text and symbols), over the
@@ -453,7 +426,15 @@ class CardScene(
             val draw = filtered(p.group, stage.textFilter)
             add(p.element, p.element.id, box, draw = draw)
             if (box == null) p.slot?.let { slots += p to it }
-            if (p.element !in NOT_EDITED) hit(p.element.id, p.element.displayName, box, draw)
+            if (p.element in NOT_EDITED) return
+            if (box == null || p.pieces.isEmpty()) return hit(p.element.id, p.element.displayName, box, draw)
+            for (piece in p.pieces) {
+                val draws = piece.nodes.map { filtered(it, stage.textFilter) }
+                hit(piece.id, piece.label, merged(piece.nodes.mapNotNull(::bounds))) { c -> draws.forEach { it(c) } }
+            }
+            // A blank name beside a printed prefix, or a blank effect under a rule box.
+            val blank = p.element.id !in drawings && (p.element != CardElement.EFFECT || card.kind != CardKind.POKEMON)
+            if (blank) p.slot?.let { slots += p to it }
         }
 
         // The moves' [index]th, [item]: a part of its own, and its fields ([moveHits]).
@@ -504,7 +485,7 @@ class CardScene(
         const val STRIP = "frame-strip"
         const val PRINTS = "frame-prints"
 
-        /** The hit map's field for the frame's outer border strip: one box a side, `strip:left` and the rest. */
+        /** The hit map's field for the frame's outer border strip: a ring. */
         const val STRIP_FIELD = "strip"
         private const val STRIP_LABEL = "Border strip"
 
@@ -554,6 +535,10 @@ class CardScene(
         private fun inkArea(box: Rect, card: Rect): Rect {
             val room = maxOf(box.height, INK_ROOM)
             return Rect(box.left - room, box.top - room, box.right + room, box.bottom + room).intersect(card)
+        }
+
+        private fun merged(boxes: List<Rect>): Rect? = boxes.reduceOrNull { a, b ->
+            Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom))
         }
 
         private fun bounds(node: Node): Rect? = node.clientRect(null)?.let { Rect(it.left, it.top, it.right, it.bottom) }

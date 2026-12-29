@@ -21,6 +21,7 @@ import com.isycat.cardstudio.kit.ui.SettingRow
 import com.isycat.cardstudio.kit.ui.SliderField
 import com.isycat.cardstudio.kit.ui.SwitchSetting
 import com.isycat.cardstudio.kit.ui.backTo
+import com.isycat.cardstudio.kit.ui.partField
 import com.isycat.cardstudio.kit.ui.selectsPart
 import com.isycat.cardstudio.ptcg.editor.DesignLook
 import com.isycat.cardstudio.ptcg.editor.EditorActions
@@ -187,12 +188,9 @@ private fun SymbolRow(
 private const val CHOOSE_PICTURE = "\u0000picture"
 private val COUNT_WIDTH = 72.dp
 
-/** The words every card of a design prints the same: the rule box, and the labels around the stats. */
+/** The rule box: the design's, none, or words of the card's own. */
 @Composable
-private fun WordingGroup(session: EditorSession, card: PtcgCard, look: DesignLook, icons: FieldIcons) {
-    val misc = card.misc
-    val labels = misc.labels
-    GroupTitle("Wording")
+internal fun RuleBoxRows(session: EditorSession, misc: Misc, icons: FieldIcons) {
     SettingRow("Rule box") {
         Segmented(
             options = listOf(RuleChoice.OWN to "Design's", RuleChoice.NONE to "None", RuleChoice.TEXT to "Own text"),
@@ -214,7 +212,7 @@ private fun WordingGroup(session: EditorSession, card: PtcgCard, look: DesignLoo
                     )
                 }
             },
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).partField("rule"),
         )
     }
     if (!misc.rule.isNullOrEmpty()) {
@@ -223,12 +221,21 @@ private fun WordingGroup(session: EditorSession, card: PtcgCard, look: DesignLoo
                 misc.rule.orEmpty(),
                 { v -> session.misc("rule") { it.copy(rule = v) } },
                 icons,
-                Modifier.weight(1f),
+                Modifier.weight(1f).partField("rule", "rule:text"),
                 singleLine = false,
                 placeholder = "The rule box's text",
             )
         }
     }
+}
+
+/** The words every card of a design prints the same: the rule box, and the labels around the stats. */
+@Composable
+private fun WordingGroup(session: EditorSession, card: PtcgCard, look: DesignLook, icons: FieldIcons) {
+    val misc = card.misc
+    val labels = misc.labels
+    GroupTitle("Wording")
+    RuleBoxRows(session, misc, icons)
     WordingField("HP label", labels.hp, "HP", part = "hp") { v -> session.labels("hp") { it.copy(hp = v) } }
     WordingField("Evolves", labels.evolvesFrom, "Evolves from {evolvesFrom}", part = "evolves-from") { v ->
         session.labels("evolves-from") { it.copy(evolvesFrom = v) }

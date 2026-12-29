@@ -57,7 +57,7 @@ private class ScenePreview(private val scene: CardScene) : PreviewScene {
 
     override fun boundsOf(key: String): Rect? = scene.boundsOf(key)
 
-    override fun nameOf(key: String): String? = scene.parts.firstOrNull { it.key == key }?.displayName
+    override fun nameOf(key: String): String? = scene.parts.firstOrNull { it.key == key }?.displayName ?: scene.hits.of(key)?.label
 
     override fun printedBox(key: String): Rect? = scene.inkOf(key) ?: scene.hits.of(key)?.rect() ?: scene.boundsOf(key)
 

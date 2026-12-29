@@ -64,6 +64,9 @@ internal object TestCards {
         info = CardInfo(illustrator = "isycat", regulation = "H", setText = "ISY", number = "007", total = "120"),
     )
 
+    /** [ex] with words before and after its name. */
+    val owned = ex.copy(prefix = "Lotte's", suffix = "Star")
+
     /** A full-art Basic with every field of the foot filled in, flavour text and all. */
     val fullArt = PtcgCard(
         design = design(FULL_ART),
@@ -93,6 +96,15 @@ internal object TestCards {
         info = CardInfo(illustrator = "isycat", regulation = "H", setText = "ISY", number = "100", total = "120"),
     )
 
+    /** A Supporter of an era that prints a rule box over its effect. */
+    val supporter by lazy {
+        game.catalog.eras.asReversed().firstNotNullOf { era ->
+            trainer.copy(design = design(Design(kind = CardKind.TRAINER, era = era, type = "supporter", subtype = null))).takeIf { card ->
+                game.catalog.styles(game.catalog.ids(card))["ruleBox"].bool("isVisible")
+            }
+        }
+    }
+
     fun design(design: Design): Design = game.catalog.normalise(design)
 }
 
@@ -119,8 +131,8 @@ internal fun PtcgCard.session(program: TestProgram = TestProgram(), game: Pokemo
 }
 
 /** Runs [test] on this card's editor in a window. */
-internal fun PtcgCard.inEditor(height: Int = 900, test: EditorWindow<PtcgCard, BuiltScene>.(EditorSession) -> Unit) {
+internal fun PtcgCard.inEditor(height: Int = 900, opensAt: Int = 1440, test: EditorWindow<PtcgCard, BuiltScene>.(EditorSession) -> Unit) {
     val session = session()
     val view = cardView(session, DesignLook.of(this, session.catalog), FieldIcons.DRAWN)
-    editorWindow(session, view, height = height) { test(session) }
+    editorWindow(session, view, height = height, opensAt = opensAt) { test(session) }
 }

@@ -10,8 +10,8 @@ class CardFieldEditTest {
     private val card = PtcgCard()
 
     @Test
-    fun `the border strip is edited on the card from every side`() {
-        for (side in listOf("left", "top", "right", "bottom")) assertTrue(editsOnCard(card, "strip:$side"), side)
+    fun `the border strip and the words round the name are edited on the card`() {
+        for (field in listOf("strip", "name:prefix", "name:suffix", "name:level", "rule")) assertTrue(editsOnCard(card, field), field)
     }
 
     @Test

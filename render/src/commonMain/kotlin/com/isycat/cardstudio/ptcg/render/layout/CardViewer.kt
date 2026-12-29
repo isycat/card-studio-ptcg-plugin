@@ -25,6 +25,7 @@ import com.isycat.cardstudio.ptcg.render.RecentlyUsed
 import com.isycat.cardstudio.ptcg.render.konva.Filters
 import com.isycat.cardstudio.ptcg.render.konva.Group
 import com.isycat.cardstudio.ptcg.render.konva.ImageNode
+import com.isycat.cardstudio.ptcg.render.konva.Node
 import com.isycat.cardstudio.ptcg.render.konva.RectNode
 import com.isycat.cardstudio.ptcg.render.konva.Text
 import kotlinx.serialization.json.JsonArray
@@ -77,7 +78,7 @@ class CardViewer(
     ) {
         CardStage.Part(e, c.group, Moves.MOVE, itemSlots = moves::emptySlots)
     } else {
-        CardStage.Part(e, c.group, slot = c.slot())
+        CardStage.Part(e, c.group, slot = c.slot(), pieces = c.pieces())
     }
 
     /** [card] built and laid out. */
@@ -416,7 +417,7 @@ class CardViewer(
         val level = card.level.trim().takeIf { it.isNotEmpty() && name["surname"].bool("isLevel") }
         return listOfNotNull(
             ViewerText.of(card.suffix).takeIf { it.isNotBlank() },
-            level?.let { "==LV.==" + ViewerText.of(it) },
+            level?.let { "==${NameComponent.LEVEL}==" + ViewerText.of(it) },
         ).joinToString(" ")
     }
 
@@ -871,7 +872,7 @@ class CardStage(
     /**
      * A part of the card: its [group], and for the moves the name of the groups that are each one ([itemName]). [slot] is
      * where it's laid out when it has nothing to print, and [itemSlots] where one of the moves would print each of its
-     * parts it hasn't got ([Moves.emptySlots]).
+     * parts it hasn't got ([Moves.emptySlots]). [pieces] are what is edited apart in it, or empty.
      */
     class Part(
         val element: CardElement,
@@ -879,7 +880,11 @@ class CardStage(
         val itemName: String? = null,
         val slot: org.jetbrains.skia.Rect? = null,
         val itemSlots: (Group) -> Map<String, org.jetbrains.skia.Rect> = { emptyMap() },
+        val pieces: List<Piece> = emptyList(),
     )
+
+    /** What of a part field [id] prints: its [nodes]. */
+    class Piece(val id: String, val label: String, val nodes: List<Node>)
 
     /**
      * The site's text filter for the split two-type frames: past a diagonal, texts in [colorToReplace] are drawn in

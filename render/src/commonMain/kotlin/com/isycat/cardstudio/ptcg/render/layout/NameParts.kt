@@ -3,6 +3,7 @@ package com.isycat.cardstudio.ptcg.render.layout
 import com.isycat.cardstudio.ptcg.render.konva.Fill
 import com.isycat.cardstudio.ptcg.render.konva.Group
 import com.isycat.cardstudio.ptcg.render.konva.ImageNode
+import com.isycat.cardstudio.ptcg.render.konva.Node
 import com.isycat.cardstudio.ptcg.render.konva.Text
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -368,6 +369,38 @@ class NameComponent(styles: Styles, viewer: CardViewer) : Component("nameGroup",
         setSurname(surnameValue)
     }
 
+    /**
+     * The name, prefix, suffix and level, each its own words. The name's symbols are the name's, or apart from it where
+     * a prefix or suffix is printed between them; so is the second name of the cards that print it twice.
+     */
+    override fun pieces(): List<CardStage.Piece> {
+        fun box(nodes: List<Node>) = Node.union(nodes.mapNotNull { it.clientRect(null) })
+        val before = listOf(subname).filter { box(listOf(it)) != null }
+        val (suffix, level) = afterName()
+        val symbols = listOfNotNull(subnameSymbol, surnameSymbol)
+        val name = box(listOf(nameText) + symbols)
+        val between = name != null && (before + suffix + level).any { n -> box(listOf(n))?.let { it.intersect(name) } != null }
+        val apart = symbols.takeIf { between }.orEmpty()
+        return listOf(
+            CardStage.Piece("name", "Name", listOf(nameText) + (symbols - apart.toSet())),
+            CardStage.Piece("name:prefix", "Prefix", before),
+            CardStage.Piece("name:suffix", "Suffix", suffix),
+            CardStage.Piece("name:level", "Level", level),
+        ) + apart.mapIndexed { i, symbol -> CardStage.Piece("name:symbol$i", "Name", listOf(symbol)) } +
+            CardStage.Piece("name:second", "Name", listOf(secondName))
+    }
+
+    /** What is printed after the name: the suffix's words, and the level's, from its `LV.` on. */
+    private fun afterName(): Pair<List<Node>, List<Node>> {
+        if (!surname.visible) return emptyList<Node>() to emptyList()
+        if (!styles["surname"].bool("isLevel")) return listOf(surname) to emptyList()
+        val lines = surname.children.filterIsInstance<Group>().map { line ->
+            val from = line.children.indexOfLast { it is Text && it.text == LEVEL }.takeIf { it >= 0 } ?: line.children.size
+            line.children.take(from) to line.children.drop(from)
+        }
+        return lines.flatMap { it.first } to lines.flatMap { it.second }
+    }
+
     /** The symbol after the name: the custom picture's, or the design's. */
     private fun surnameSymbolStyles(): Styles? = customSymbolStyles() ?: styles.obj("surnameSymbol")
 
@@ -520,6 +553,9 @@ class NameComponent(styles: Styles, viewer: CardViewer) : Component("nameGroup",
 
     companion object {
         private const val PART = "namePart"
+
+        /** What the level's words start with. */
+        const val LEVEL = "LV."
         private const val LINE = "nameLine"
 
         /** How far short of the HP the name and its symbol stop, unless the design says (`hpGap`). */

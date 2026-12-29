@@ -124,6 +124,15 @@ class Description(styles: Styles, viewer: CardViewer, private var ruleBox: Style
     /** Where the text starts over moves. Ours: the site's 12 for every design. */
     private fun stackTop() = styles.num("stackTop", 12.0)
 
+    /** The rule box's lines and the effect's, where a rule box is printed. */
+    override fun pieces(): List<CardStage.Piece> {
+        val (rule, effect) = content.children.partition { line ->
+            line is Group && line.children.any { it.attrs[ModifiedText.RULE_BOX] == true }
+        }
+        if (rule.isEmpty()) return emptyList()
+        return listOf(CardStage.Piece("effect", "Effect", effect), CardStage.Piece("rule", "Rule box", rule))
+    }
+
     override fun reposition() = reposition(null)
 
     fun reposition(from: String?) {

@@ -182,6 +182,9 @@ object ModifiedText {
     private const val MANUAL_LINE_BREAK = "manualLineBreak"
     private const val SPACE = "space"
 
+    /** Marks the nodes of a rule box's words. */
+    const val RULE_BOX = "ruleBox"
+
     /** How justified text is broken into lines, and how far its spaces and letters may squeeze. */
     val composer = ParagraphComposer()
 
@@ -334,6 +337,7 @@ object ModifiedText {
                     }
                     rendered.node.x = lineX + (rendered.xOffset ?: 0.0)
                     if (part.isWhitespace) rendered.node.attrs[SPACE] = true
+                    if (part.isRuleBox) rendered.node.attrs[RULE_BOX] = true
                     line.add(rendered.node)
                     placed.add(Placed(rendered.node, part, rendered.fitToLine))
                     lineX += rendered.width
