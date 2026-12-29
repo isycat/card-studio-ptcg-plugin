@@ -68,15 +68,27 @@ object Fonts {
     /** The first family in a CSS family list that there's a font for. */
     fun resolve(familyList: String): Typeface = family(familyList)?.let(::typeface) ?: fallback
 
-    private fun family(familyList: String): String? =
-        familyList.split(',').map { it.trim().trim('"', '\'') }.firstOrNull { typeface(it) != null }
+    private class Family(val name: String?)
+
+    private val firstOf = ConcurrentMap<String, Family>()
+
+    private fun family(familyList: String): String? = firstOf.getOrPut(familyList) {
+        Family(familyList.split(',').map { it.trim().trim('"', '\'') }.firstOrNull { typeface(it) != null })
+    }.name
 
     /**
      * A font for a CSS font style (`"bold"`, `"italic"`, `"italic bold"`). A family with its own italic face
      * (`GillSansStdRegularItalic`) uses it, as the printed cards do; the rest are made up the way browsers make them:
      * thickened, and slanted a quarter. (Bold keeps the made-up face the designs were measured with.)
      */
-    fun font(familyList: String, size: Double, style: String = ""): Font {
+    fun font(familyList: String, size: Double, style: String = ""): CardFont =
+        fonts.getOrPut(FontLook(familyList, size, style)) { CardFont(made(familyList, size, style)) }
+
+    private data class FontLook(val families: String, val size: Double, val style: String)
+
+    private val fonts = RecentlyUsed<FontLook, CardFont>(KEPT_FONTS)
+
+    private fun made(familyList: String, size: Double, style: String): Font {
         val words = style.lowercase().split(' ')
         val bold = "bold" in words || words.any { it.toIntOrNull()?.let { w -> w >= 600 } == true }
         val italic = "italic" in words || "oblique" in words
@@ -92,16 +104,22 @@ object Fonts {
         }
     }
 
+    private const val KEPT_FONTS = 200
+}
+
+/** A [font], which nothing changes, and the text shaped in it lately. */
+class CardFont(val font: Font) {
     private val lines = RecentlyUsed<String, TextLine>(KEPT_LINES)
 
-    /** [text] shaped in [font] (kerned, with fallback fonts for what it lacks), kept for reuse. */
-    fun line(text: String, font: Font, key: String): TextLine = lines.getOrPut("$key|$text") { TextLine.make(text, font) }
+    /** [text] shaped in this font (kerned, with fallback fonts for what it lacks). */
+    fun line(text: String): TextLine = lines.getOrPut(text) { TextLine.make(text, font) }
 
-    private const val KEPT_LINES = 4000
+    /** A browser's ascent and descent, rounded to whole pixels as Chrome reports them. */
+    val ascentDescent: Pair<Double, Double> = font.metrics.let { m ->
+        (-m.ascent).roundToInt().toDouble() to m.descent.roundToInt().toDouble()
+    }
 
-    /** A browser's ascent and descent for [font], rounded to whole pixels as Chrome reports them. */
-    fun ascentDescent(font: Font): Pair<Double, Double> {
-        val m = font.metrics
-        return (-m.ascent).roundToInt().toDouble() to m.descent.roundToInt().toDouble()
+    private companion object {
+        const val KEPT_LINES = 500
     }
 }

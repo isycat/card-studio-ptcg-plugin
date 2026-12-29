@@ -36,6 +36,33 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class EditorTest {
     @Test
+    fun `Tab hides the panels after a click on the card, and F6 goes round them`() = TestCards.ex.inEditor { checkPanelKeys() }
+
+    @Test
+    fun `a double click on a printed field gives its editor the keyboard`() = TestCards.ex.inEditor { checkDoubleClick("name") }
+
+    @Test
+    fun `no field is too narrow for its value in the narrowest columns`() = TestCards.ex.inEditor(height = 2400) {
+        assertEquals(emptyList(), crampedFields())
+        screenshot("narrowest-panels")
+    }
+
+    @Test
+    fun `a cost too long for its field is drawn cut off`() {
+        val card = TestCards.ex.copy(moves = TestCards.ex.moves.map { it.copy(cost = "PPPPPCCCCCPPPPP") })
+        card.inEditor(height = 2400) {
+            crampedFields()
+            drawn()
+        }
+    }
+
+    @Test
+    fun `the symbols open beside their panel`() = TestCards.ex.inEditor {
+        checkSymbolPicker("Insert a symbol")
+        screenshot("symbols")
+    }
+
+    @Test
     fun `a card is shown as it's printed, and typing in a panel changes it`() = TestCards.ex.withArt().inEditor { session ->
         screenshot("ex")
         onAllNodes(hasSetTextAction() and hasText("Ink Ball")).onFirst().performTextReplacement("Ink Storm")
@@ -61,8 +88,8 @@ class EditorTest {
 
     @Test
     fun `a click on a printed field edits it there`() = TestCards.ex.inEditor { session ->
-        opensEach(session, "name", "hp", "type", "weakness", "resistance", "retreat", "illustrator", "number", "regulation", "rarity")
-        opensEach(session, "move:0:name", "move:0:text", "move:1:name", "move:1:cost", "move:1:damage")
+        opensEach("name", "hp", "type", "weakness", "resistance", "retreat", "illustrator", "number", "regulation", "rarity")
+        opensEach("move:0:name", "move:0:text", "move:1:name", "move:1:cost", "move:1:damage")
         clickOnCard("move:1:text")
         screenshot("on-card-move-text")
     }
@@ -79,12 +106,12 @@ class EditorTest {
             info = TestCards.ex.info.copy(illustrator = "", number = "", total = "", regulation = ""),
         )
         empty.inEditor {
-            opensEach(it, "name", "retreat", "weakness", "resistance", "move:0:text", "move:1:text", "move:1:cost", "move:1:damage")
-            opensEach(it, "illustrator", "number", "regulation")
+            opensEach("name", "retreat", "weakness", "resistance", "move:0:text", "move:1:text", "move:1:cost", "move:1:damage")
+            opensEach("illustrator", "number", "regulation")
         }
-        TestCards.ex.copy(info = TestCards.ex.info.copy(setText = ""), misc = Misc(setSymbol = "none")).inEditor { opensEach(it, "set") }
-        TestCards.ex.copy(misc = Misc(raritySymbol = "none")).inEditor { opensEach(it, "rarity") }
-        TestCards.basic.copy(flavor = "", dex = "").inEditor { opensEach(it, "flavor", "dex") }
+        TestCards.ex.copy(info = TestCards.ex.info.copy(setText = ""), misc = Misc(setSymbol = "none")).inEditor { opensEach("set") }
+        TestCards.ex.copy(misc = Misc(raritySymbol = "none")).inEditor { opensEach("rarity") }
+        TestCards.basic.copy(flavor = "", dex = "").inEditor { opensEach("flavor", "dex") }
     }
 
     @Test
@@ -229,13 +256,6 @@ class EditorTest {
 
     private fun EditorWindow<*, *>.openMisc() {
         onNodeWithContentDescription("Misc").performClick()
-        waitForIdle()
-    }
-
-    private fun EditorWindow<*, *>.opensEach(session: EditorSession, vararg fields: String) = fields.forEach {
-        clickOnCard(it)
-        assertEquals(it, session.editor.onCard.field, "the field a click on $it opened")
-        session.editor.onCard.close()
         waitForIdle()
     }
 

@@ -10,7 +10,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.isycat.cardstudio.kit.ui.AddButton
-import com.isycat.cardstudio.kit.ui.FieldNote
 import com.isycat.cardstudio.kit.ui.Hint
 import com.isycat.cardstudio.kit.ui.SettingCard
 import com.isycat.cardstudio.kit.ui.SettingRow
@@ -82,13 +81,12 @@ private fun MoveEditor(session: EditorSession, index: Int, move: Move, picked: B
             }
             if (move.kind == MoveKind.ATTACK) {
                 SettingRow("Cost") {
-                    Row(Modifier.weight(1f), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-                        CostField(move.cost, { v -> set("cost") { it.copy(cost = v) } }, icons, Modifier.weight(1f).selectsPart(part))
-                        FieldNote("Damage")
-                        DamageField(move.damage, { v ->
-                            set("damage") { it.copy(damage = v) }
-                        }, icons, Modifier.width(DAMAGE_WIDTH).selectsPart(part))
-                    }
+                    CostField(move.cost, { v -> set("cost") { it.copy(cost = v) } }, icons, Modifier.weight(1f).selectsPart(part))
+                }
+                SettingRow("Damage") {
+                    DamageField(move.damage, { v ->
+                        set("damage") { it.copy(damage = v) }
+                    }, icons, Modifier.width(DAMAGE_WIDTH).selectsPart(part))
                 }
             }
             SettingRow("Text") {

@@ -119,7 +119,7 @@ internal class CardFieldEdits(private val session: EditorSession, private val lo
             "battle-styles" -> panel("Battle style", 320.dp, hint = null) { Unlabelled { BattleStylesRow(session, card) } }
             "type" -> typeMenu(session, card, icons)
             "effect" ->
-                panel("Effect", 400.dp, hint = LINES) {
+                panel("Effect", 400.dp, hint = OnCardEdit.ESCAPE_FINISHES) {
                     IconTextField(card.effect, { v -> editor.edit("effect") { it.copy(effect = v) } }, icons, fills(), singleLine = false)
                 }
             "weakness" ->
@@ -173,7 +173,7 @@ internal class CardFieldEdits(private val session: EditorSession, private val lo
                 }
             "rarity" -> rarityMenu(session, card)
             "flavor" ->
-                panel("Flavour text", 400.dp, hint = LINES) {
+                panel("Flavour text", 400.dp, hint = OnCardEdit.ESCAPE_FINISHES) {
                     IconTextField(
                         card.flavor,
                         { v -> editor.edit("flavor") { it.copy(flavor = v) } },
@@ -210,7 +210,7 @@ internal class CardFieldEdits(private val session: EditorSession, private val lo
             "damage" ->
                 panel("$title damage", 180.dp) { DamageField(move.damage, { v -> set("damage") { it.copy(damage = v) } }, icons, fills()) }
             "text" ->
-                panel("$title text", 400.dp, hint = LINES) {
+                panel("$title text", 400.dp, hint = OnCardEdit.ESCAPE_FINISHES) {
                     IconTextField(
                         move.text,
                         { v -> set("text") { it.copy(text = v) } },
@@ -320,11 +320,8 @@ private fun StripFields(session: EditorSession, card: PtcgCard, look: DesignLook
 private fun EditorSession.info(change: (CardInfo) -> CardInfo) = editor.edit("info") { it.copy(info = change(it.info)) }
 
 // A panel of controls over the card, as wide as the field needs.
-private fun panel(label: String, width: Dp, hint: String? = TYPING, content: @Composable ColumnScope.() -> Unit) =
+private fun panel(label: String, width: Dp, hint: String? = OnCardEdit.ENTER_FINISHES, content: @Composable ColumnScope.() -> Unit) =
     OnCardEdit.Panel(label, hint, width, content)
 
 /** A control in the editor on the card fills its width. */
 private fun fills(): Modifier = Modifier.fillMaxWidth()
-
-private const val TYPING = "Enter to finish"
-private const val LINES = "Esc to finish"

@@ -2,7 +2,6 @@ package com.isycat.cardstudio.ptcg.render.konva
 
 import com.isycat.cardstudio.ptcg.render.codePoints
 import org.jetbrains.skia.Canvas
-import org.jetbrains.skia.Font
 import org.jetbrains.skia.Paint
 import org.jetbrains.skia.PaintMode
 import kotlin.math.max
@@ -114,12 +113,10 @@ class Text(text: String = "") : Shape() {
             return lines.size
         }
 
-    private val fontKey get() = "$fontFamily|$fontSize|$fontStyle"
-
-    fun font(): Font = Fonts.font(fontFamily, fontSize, fontStyle)
+    fun font(): CardFont = Fonts.font(fontFamily, fontSize, fontStyle)
 
     /** [s]'s width in this font, without letter spacing (the canvas's `measureText`). */
-    fun measure(s: String): Double = if (s.isEmpty()) 0.0 else Fonts.line(s, font(), fontKey).width.toDouble()
+    fun measure(s: String): Double = if (s.isEmpty()) 0.0 else font().line(s).width.toDouble()
 
     private fun textWidthOf(s: String) = measure(s) + letterSpacing * codePoints(s).size
 
@@ -248,8 +245,8 @@ class Text(text: String = "") : Shape() {
     }
 
     /** Konva centres the alphabetic baseline in each line. */
-    private fun baselineInLine(font: Font): Double {
-        val (ascent, descent) = Fonts.ascentDescent(font)
+    private fun baselineInLine(font: CardFont): Double {
+        val (ascent, descent) = font.ascentDescent
         return (ascent - descent) / 2 + lineHeight * fontSize / 2
     }
 
@@ -294,9 +291,9 @@ class Text(text: String = "") : Shape() {
         canvas.restore()
     }
 
-    private fun drawRun(canvas: Canvas, alpha: Double, s: String, font: Font, x: Double, y: Double) {
+    private fun drawRun(canvas: Canvas, alpha: Double, s: String, font: CardFont, x: Double, y: Double) {
         if (s.isEmpty()) return
-        val tl = Fonts.line(s, font, fontKey)
+        val tl = font.line(s)
         fillStroke(
             alpha,
             { canvas.drawTextLine(tl, x.toFloat(), y.toFloat(), it) },

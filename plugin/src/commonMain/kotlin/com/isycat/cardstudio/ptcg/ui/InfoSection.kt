@@ -49,7 +49,10 @@ internal fun InfoSection(session: EditorSession, card: PtcgCard, look: DesignLoo
     }
     if (look.number || info.number.isNotEmpty() || info.total.isNotEmpty()) {
         SettingRow("Number") {
-            NumberFields(info, edit = ::info, modifier = Modifier.partField("number"), totalModifier = Modifier.selectsPart("number"))
+            CardNumberField(info, Modifier.weight(1f).partField("number"), edit = ::info)
+        }
+        SettingRow("Out of") {
+            SetTotalField(info, Modifier.weight(1f).selectsPart("number"), edit = ::info)
         }
     }
     if (look.flavor || card.flavor.isNotEmpty()) {
@@ -60,22 +63,32 @@ internal fun InfoSection(session: EditorSession, card: PtcgCard, look: DesignLoo
     if (look.copyright != null || info.copyright.isNotEmpty() || info.hideCopyright) CopyrightRow(info, look.copyright, ::info)
 }
 
+@Composable
+private fun CardNumberField(
+    info: CardInfo,
+    modifier: Modifier,
+    onSubmit: (() -> Unit)? = null,
+    edit: (String, (CardInfo) -> CardInfo) -> Unit,
+) = PanelField(info.number, { v ->
+    edit("number") { it.copy(number = v) }
+}, modifier, placeholder = "2", onSubmit = onSubmit)
+
+@Composable
+private fun SetTotalField(
+    info: CardInfo,
+    modifier: Modifier,
+    onSubmit: (() -> Unit)? = null,
+    edit: (String, (CardInfo) -> CardInfo) -> Unit,
+) = PanelField(info.total, { v ->
+    edit("total") { it.copy(total = v) }
+}, modifier, placeholder = "198", onSubmit = onSubmit)
+
 /** The card's number and how many are in the set, as the small print prints them. [edit] is told the property and its change. */
 @Composable
-internal fun RowScope.NumberFields(
-    info: CardInfo,
-    onSubmit: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
-    totalModifier: Modifier = Modifier,
-    edit: (String, (CardInfo) -> CardInfo) -> Unit,
-) {
-    PanelField(info.number, { v ->
-        edit("number") { it.copy(number = v) }
-    }, Modifier.weight(1f).then(modifier), placeholder = "2", onSubmit = onSubmit)
+internal fun RowScope.NumberFields(info: CardInfo, onSubmit: (() -> Unit)? = null, edit: (String, (CardInfo) -> CardInfo) -> Unit) {
+    CardNumberField(info, Modifier.weight(1f), onSubmit, edit)
     Box(Modifier.width(SLASH), Alignment.Center) { FieldNote("/") }
-    PanelField(info.total, { v ->
-        edit("total") { it.copy(total = v) }
-    }, Modifier.weight(1f).then(totalModifier), placeholder = "198", onSubmit = onSubmit)
+    SetTotalField(info, Modifier.weight(1f), onSubmit, edit)
 }
 
 private val SLASH = 12.dp

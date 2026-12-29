@@ -1,5 +1,6 @@
 package com.isycat.cardstudio.ptcg.render.layout
 
+import com.isycat.cardstudio.ptcg.render.RecentlyUsed
 import com.isycat.cardstudio.ptcg.render.konva.Group
 import com.isycat.cardstudio.ptcg.render.konva.ImageNode
 import com.isycat.cardstudio.ptcg.render.konva.Node
@@ -65,8 +66,14 @@ object TextParser {
         )
     private val all = listOf(whitespace, escape) + styles
 
+    private val parsed = RecentlyUsed<String, List<TextPart>>(KEPT)
+
     /** [line] (one line: no newlines) as parts. */
-    fun parse(line: String): List<TextPart> {
+    fun parse(line: String): List<TextPart> = parsed.getOrPut(line) { read(line) }
+
+    private const val KEPT = 500
+
+    private fun read(line: String): List<TextPart> {
         val out = mutableListOf<TextPart>()
         var rest = line
         while (rest.isNotEmpty()) {
@@ -88,7 +95,7 @@ object TextParser {
             if (bestPattern === whitespace || bestPattern === escape) {
                 out.add(part)
             } else {
-                val inner = parse(part.text)
+                val inner = read(part.text)
                 if (inner.size > 1 || inner.firstOrNull()?.text != part.text) {
                     inner.forEach { out.add(part.mergeInto(it)) }
                 } else {
@@ -170,6 +177,8 @@ data class WordConfig(
  * narrowest width that still takes no more lines (flavour text).
  */
 object ModifiedText {
+    private val SPACES = Regex("\\s+")
+
     private const val MANUAL_LINE_BREAK = "manualLineBreak"
     private const val SPACE = "space"
 
@@ -577,7 +586,7 @@ object ModifiedText {
                     node.textDecoration = decorations.joinToString(" ")
                     val partStyle = listOfNotNull("bold".takeIf { part.isBold || part.isUnownFont }, "italic".takeIf { part.isItalic })
                     val styles = (partStyle + listOfNotNull(wordConfig.fontStyle)).flatMap {
-                        it.split(Regex("\\s+"))
+                        it.split(SPACES)
                     }.filter { it.isNotEmpty() }.distinct()
                     node.fontStyle = if (styles.isEmpty()) "normal" else styles.joinToString(" ")
                     if (part.isUnownFont) {
