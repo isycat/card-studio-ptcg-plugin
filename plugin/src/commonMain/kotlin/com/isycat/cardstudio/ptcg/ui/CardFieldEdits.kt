@@ -89,7 +89,7 @@ internal class CardFieldEdits(private val session: EditorSession, private val lo
         if (!editsOnCard(card, field)) return null
         movePart(field)?.let { (index, part) -> return move(index, part, onClose) }
         return when (editorOf(field)) {
-            "strip" -> panel("Border strip", 340.dp, hint = null) { StripFields(session, card, look) }
+            "strip" -> panel("Border strip", 340.dp, finishedBy = null) { StripFields(session, card, look) }
             "name" ->
                 if (hasNameParts(card, look)) {
                     panel("Name", 360.dp) { NameRows(session, card, look, icons) }
@@ -99,7 +99,7 @@ internal class CardFieldEdits(private val session: EditorSession, private val lo
                     }
                 }
             "rule" ->
-                panel("Rule box", 400.dp, hint = OnCardEdit.ESCAPE_FINISHES.takeUnless { card.misc.rule.isNullOrEmpty() }) {
+                panel("Rule box", 400.dp, finishedBy = OnCardEdit.ESCAPE_FINISHES.takeUnless { card.misc.rule.isNullOrEmpty() }) {
                     Unlabelled { RuleBoxRows(session, card.misc, icons) }
                 }
             "hp" ->
@@ -125,10 +125,10 @@ internal class CardFieldEdits(private val session: EditorSession, private val lo
                     val set = { v: String -> editor.edit("dex") { it.copy(dex = v) } }
                     IconTextField(card.dex, set, icons, fills(), symbols = false, onSubmit = onClose)
                 }
-            "battle-styles" -> panel("Battle style", 320.dp, hint = null) { Unlabelled { BattleStylesRow(session, card) } }
+            "battle-styles" -> panel("Battle style", 320.dp, finishedBy = null) { Unlabelled { BattleStylesRow(session, card) } }
             "type" -> typeMenu(session, card, icons)
             "effect" ->
-                panel("Effect", 400.dp, hint = OnCardEdit.ESCAPE_FINISHES) {
+                panel("Effect", 400.dp, finishedBy = OnCardEdit.ESCAPE_FINISHES) {
                     IconTextField(card.effect, { v -> editor.edit("effect") { it.copy(effect = v) } }, icons, fills(), singleLine = false)
                 }
             "weakness" ->
@@ -140,7 +140,7 @@ internal class CardFieldEdits(private val session: EditorSession, private val lo
                     Unlabelled { AmountField(session, "Resistance", TypedText.typed(card.resistance), "fighting -30", icons) }
                 }
             "retreat" ->
-                panel("Retreat", 240.dp, hint = null) {
+                panel("Retreat", 240.dp, finishedBy = null) {
                     val type = card.misc.retreatType?.let(EnergyType::parse) ?: EnergyType.COLORLESS
                     RetreatField(card.retreat, type, icons, fills()) { n -> editor.edit("retreat") { it.copy(retreat = n) } }
                 }
@@ -182,7 +182,7 @@ internal class CardFieldEdits(private val session: EditorSession, private val lo
                 }
             "rarity" -> rarityMenu(session, card)
             "flavor" ->
-                panel("Flavour text", 400.dp, hint = OnCardEdit.ESCAPE_FINISHES) {
+                panel("Flavour text", 400.dp, finishedBy = OnCardEdit.ESCAPE_FINISHES) {
                     IconTextField(
                         card.flavor,
                         { v -> editor.edit("flavor") { it.copy(flavor = v) } },
@@ -219,7 +219,7 @@ internal class CardFieldEdits(private val session: EditorSession, private val lo
             "damage" ->
                 panel("$title damage", 180.dp) { DamageField(move.damage, { v -> set("damage") { it.copy(damage = v) } }, icons, fills()) }
             "text" ->
-                panel("$title text", 400.dp, hint = OnCardEdit.ESCAPE_FINISHES) {
+                panel("$title text", 400.dp, finishedBy = OnCardEdit.ESCAPE_FINISHES) {
                     IconTextField(
                         move.text,
                         { v -> set("text") { it.copy(text = v) } },
@@ -329,8 +329,8 @@ private fun StripFields(session: EditorSession, card: PtcgCard, look: DesignLook
 private fun EditorSession.info(change: (CardInfo) -> CardInfo) = editor.edit("info") { it.copy(info = change(it.info)) }
 
 // A panel of controls over the card, as wide as the field needs.
-private fun panel(label: String, width: Dp, hint: String? = OnCardEdit.ENTER_FINISHES, content: @Composable ColumnScope.() -> Unit) =
-    OnCardEdit.Panel(label, hint, width, content)
+private fun panel(label: String, width: Dp, finishedBy: String? = OnCardEdit.ENTER_FINISHES, content: @Composable ColumnScope.() -> Unit) =
+    OnCardEdit.Panel(label, finishedBy, width, content)
 
 /** A control in the editor on the card fills its width. */
 private fun fills(): Modifier = Modifier.fillMaxWidth()
